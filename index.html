@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自行车展厅 · Bicycle Showroom</title>
+<meta name="description" content="在线探索 Canyon Speedmax CFR Di2 铁人三项赛车，在三维展厅中查看车架、传动与不同涂装。">
+<link rel="stylesheet" href="gallery.css"></head>
+<body>
+<header><a class="brand" href="./"><svg width="49" height="30" viewBox="0 0 49 30" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="11" cy="18" r="9"/><circle cx="38" cy="18" r="9"/><path d="M11 18 21 6h11l-9 12H11m12 0L18 2h-5m25 16L31 2h6"/></svg>自行车展厅</a><span>BICYCLE SHOWROOM</span><a class="link" href="https://github.com/Micro-Xbox/bicycle-showroom">GitHub ↗</a></header>
+<main>
+<div class="lead"><div><small><i></i> 展车 001　 /　 铁人三项</small><h1>Speedmax <em>CFR Di2</em></h1></div>
+<a class="cta" href="exhibits/speedmax/">进入 3D 展厅 <b>↗</b></a></div>
+<figure><a href="exhibits/speedmax/"><img id="bike" width="2160" height="1412" src="assets/speedmax.webp" alt="Canyon Speedmax CFR Di2 珠光白斜侧面，点击进入三维展厅"></a>
+<figcaption><strong>CANYON</strong><div><button aria-pressed="true" data-key="speedmax">斜侧</button><button aria-pressed="false" data-key="profile">正侧</button></div></figcaption></figure>
+<section><div><h2>为长距离铁三设计</h2><p>从一体式前端到座后的补水架，补给系统沿车身中线布置。进入 3D 展厅，转到车头看臂托与补水舱的位置，或单独查看紧贴后轮弧线的车架。四款预览配色可随时切换。</p></div>
+<dl><dt>车架尺码</dt><dd>M</dd><dt>轴距</dt><dd>1,013 mm</dd><dt>轮组</dt><dd>85 mm 前轮 · 封闭后轮</dd><dt>传动</dt><dd>Dura-Ace Di2 · 2 × 12</dd></dl></section>
+</main>
+<footer>独立三维建模作品，部分尺寸依据照片估算。<a href="exhibits/speedmax/index.html" download="Speedmax-3D.html">下载离线查看器 ↓</a></footer>
+<script>
+const img=document.querySelector('#bike'),buttons=document.querySelectorAll('button');
+buttons.forEach(btn=>btn.onclick=()=>{
+img.src='assets/'+btn.dataset.key+'.webp';
+img.alt='Canyon Speedmax CFR Di2 珠光白'+btn.textContent+'面，点击进入三维展厅';
+buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+});
+</script></body></html>
