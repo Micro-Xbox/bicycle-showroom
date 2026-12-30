@@ -1,6 +1,6 @@
 # bicycle-showroom
 
-[进入自行车展厅](https://micro-xbox.github.io/bicycle-showroom/)
+[进入自行车展厅](https://speedmax-cfr-3d.fuzzyvine32769.chatgpt.site/)
 
 ![Canyon Speedmax CFR Di2](assets/speedmax.webp)
 
