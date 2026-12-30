@@ -1,4 +1,4 @@
-import {initial,configure,summary,lookup,series,tyres,paints,wheels,decode} from './options.js';
+import {frames,displayBuild,configure,summary,lookup,series,tyres,paints,wheels,decode} from './options.js';
 
 const $=s=>document.querySelector(s);
 const key='speedmax-config-1';
@@ -6,7 +6,7 @@ const selected=(el,v)=>el.setAttribute('aria-pressed',String(v));
 function readSaved(){
   try{return localStorage.getItem(key)||''}catch{return ''}
 }
-const titles={drive:'套件',brake:'刹车',wheel:'轮组',tyre:'轮胎'};
+const titles={frame:'车架',drive:'套件',brake:'刹车',wheel:'轮组',tyre:'轮胎'};
 const lens='<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>';
 function button(label,pressed,fn){
   const btn=document.createElement('button');
@@ -15,9 +15,18 @@ function button(label,pressed,fn){
   btn.onclick=fn;
   return btn;
 }
+function frameIcon({id}){
+  const [seat,head,junction,thickness]={
+    speedmax:['22 10','55 9','24 19',6],
+    aeroad:['19 10','52 5','22 20',4.6],
+    ultimate:['19 12','52 6','20 15',3.2],
+    endurace:['19 10','52 5','22 19',3.8]
+  }[id];
+  return '<svg class="frameIcon" aria-hidden="true" viewBox="0 0 72 46"><path d="M4 36 29 41 '+seat+' '+head+' 65 36 M4 36 '+junction+'"/><path d="M29 41 55 14" style="stroke-width:'+thickness+'"/><path d="M'+seat+'l-2-7 M'+head+'l7-1"/></svg>';
+}
 export function setup(){
   let state=decode(location.hash,readSaved());
-  let category='drive', mode=state.drive===state.brake?'kit':'solo', tyreSide='front';
+  let category='frame', mode=state.drive===state.brake?'kit':'solo', tyreSide='front';
   let brand=lookup('drive',state.drive).brand;
   let observer=null;
   const parts=$('#parts'), options=$('#options'), palette=$('#palette'), sheet=$('#sheet');
@@ -48,7 +57,7 @@ export function setup(){
     return category==='tyre'?(tyreSide==='both'?'front':tyreSide):category;
   }
   function detail(){
-    return {drive:4,brake:6,wheel:1,tyre:tyreSide==='rear'?8:7}[category];
+    return {frame:1,drive:4,brake:6,wheel:1,tyre:tyreSide==='rear'?8:7}[category];
   }
   function setCategory(k){
     category=k;
@@ -75,16 +84,24 @@ export function setup(){
     const on=state[k]===o.id&&(!paired||(state[k==='drive'?'brake':'rear']===o.id));
     const el=button(icon+'<span class="name">'+name+'<small>'+hint+'</small></span>'+
       (suffix?'<span class="ratio">'+suffix+'</span>':'')+'<i class="dot"></i>',on,()=>{
-        update(configure(state,k,o.id,paired),detail());
+        const keepBare=k==='frame'&&$('#frame').getAttribute('aria-pressed')==='true';
+        update(configure(state,k,o.id,paired),keepBare?5:detail());
       });
     el.className='choice';el.dataset.id=o.id;
     options.appendChild(el);
   }
-  const focusLabel={drive:'传动特写',brake:'刹车特写',tyre:'胎壁特写',wheel:'整车侧视'};
+  const focusLabel={frame:'整车侧视',drive:'传动特写',brake:'刹车特写',tyre:'胎壁特写',wheel:'整车侧视'};
   function refresh(){
     const focused=document.activeElement;
     const preserve=options.contains(focused)?[focused.dataset.id,focused.dataset.mode]:null;
     const top=$('#scroll').scrollTop;
+    const bike=lookup('frame',state.frame);
+    const model=bike.name.split(' ')[0].toUpperCase();
+    $('#home').hash=bike.id;
+    document.title=bike.name+' · 3D 自行车配车室';
+    $('.title h1').innerHTML=model+' <em>CFR</em>';
+    $('.eyebrow').textContent='CANYON　/　'+model+' CFR';
+    $('nav').children[3].textContent=bike.id==='speedmax'?'休息把':'弯把';
     const drive=lookup('drive',state.drive),brake=lookup('brake',state.brake);
     $('#description').textContent=drive.brand+' '+drive.name+'　·　'+drive.ratio;
     $('#selection').textContent=state.drive===state.brake?drive.name:'自选混搭 · '+drive.name;
@@ -92,10 +109,15 @@ export function setup(){
     for(const el of palette.querySelectorAll('button'))selected(el,el.dataset.paint===state.paint);
     palette.lastElementChild.textContent=lookup('paint',state.paint).name;
     options.dataset.category=category;
-    options.innerHTML='<div class="optionsTitle">'+({drive:'传动套件',brake:'前后刹车',wheel:'框高 · 前轮 / 后轮',tyre:'外胎规格'})[category]+
+    options.innerHTML='<div class="optionsTitle">'+({frame:'Canyon · M 码',drive:'传动套件',brake:'前后刹车',wheel:'框高 · 前轮 / 后轮',tyre:'外胎规格'})[category]+
       '<button id="focus">'+lens+focusLabel[category]+'</button></div>';
     $('#focus').onclick=()=>jump(detail());
-    if(category==='drive'||category==='brake'){
+    if(category==='frame'){
+      for(const item of frames){
+        choice(item,item.name,item.kind+' · 轴距 '+item.wb+' mm',frameIcon(item));
+      }
+      note(bike.hint+'。切换车架时保留套件、轮组、轮胎与涂装。');
+    }else if(category==='drive'||category==='brake'){
       const kit=category==='drive';
       if(kit)segment([['kit','整套 · 含刹车'],['solo','仅传动']],mode,v=>mode=v);
       segment([['Shimano','SHIMANO'],['SRAM','SRAM']],brand,v=>brand=v,'brand');
@@ -136,8 +158,8 @@ export function setup(){
   palette.appendChild(document.createElement('span'));
   $('#defaults').onclick=()=>{
     mode='kit';tyreSide='front';brand='Shimano';
-    update({...initial},0);
-    setCategory('drive');notify('已恢复 Dura-Ace 原配');
+    update(displayBuild(state.frame),0);
+    setCategory('frame');notify('已恢复当前车型的展示搭配');
   };
   $('#toggle').onclick=()=>{
     const closed=document.body.classList.toggle('closed');
@@ -168,10 +190,10 @@ export function setup(){
   addEventListener('hashchange',()=>{
     const next=decode(location.hash,readSaved());
     mode=next.drive===next.brake?'kit':'solo';
-    update(next,0);setCategory('drive');
+    update(next,0);setCategory('frame');
   });
   refresh();
-  if(location.hash.includes('drive='))save();
+  if(/(drive|frame)=/.test(location.hash))save();
   else $('#saved').textContent=readSaved()?'已载入本机配置':'可分享当前方案';
   return api=>{observer=api;api.apply(state,{})};
 }

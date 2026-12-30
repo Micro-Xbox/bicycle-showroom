@@ -1,3 +1,4 @@
+import {createFrames} from './frames.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -61,11 +62,22 @@ async function main(){
   if(m.name.startsWith('02 '))logos.add(m);
   if(m.name.startsWith('19 ')||m.name.startsWith('20 '))m.roughness=.45;
  });
- const presets=[
+ const originalViews=[
   [.535,.55,0,23,8,1.74,1.23],[.5065,.55,0,0,1.8,1.81,1.19],[.49,.55,0,-159,10,1.78,1.25],
   [.934,.91,0,34,24,.72,.5],[.282,.285,.045,10,8,.778,.42],
   [.557,.52,0,24,11,1.25,.72],[.995,.35,-.04,193,6,.274,.21],
   [1.058,.641,0,9,6,.37,.155],[0,.64,0,7,7,.39,.164]];
+ let presets=originalViews;
+ function fitViews(bike){
+   if(bike.id==='speedmax'){presets=originalViews;return}
+   const wb=bike.wb/1000;
+   presets=[
+     [wb/2+.03,.505,0,23,8,1.72,1.14],[wb/2,.505,0,0,1.4,1.79,1.10],[wb/2-.02,.505,0,-159,10,1.76,1.16],
+     [.91,.816,0,32,22,.635,.437],originalViews[4],
+     [.525,.544,0,22,9,1.19,.705],[wb-.018,.35,-.04,193,6,.274,.21],
+     [wb+.045,.641,0,9,6,.37,.155],originalViews[8]
+   ];
+ }
  let focus=0,bare=false,motion=null,pending=false;
  function point(i){
   const [x,y,z,az,el,w,h]=presets[i];
@@ -119,8 +131,8 @@ async function main(){
  controls.addEventListener('change',queue);
  controls.addEventListener('start',()=>{motion=null;tabs.forEach(b=>active(b,false))});
  function isolate(on){
-  bare=on;active(frame,bare);model.children.forEach((o,i)=>o.visible=!bare||i<=1);
-  frame.title=bare?'显示整车':'仅看车架';shadows.visible=!bare;
+  bare=on;active(frame,bare);frames.display(bare);
+  frame.title=bare?'显示整车':'仅看车架';frame.setAttribute('aria-label',frame.title);shadows.visible=!bare;
  }
  function show(i){isolate(false);jump(i)}
  frame.onclick=()=>{isolate(!bare);jump(bare?5:0)};
@@ -128,12 +140,20 @@ async function main(){
  tabs.forEach((b,i)=>b.onclick=()=>show([0,1,2,3,4,6,focus===7?8:7][i]));
  const drivetrain=createDrivetrain(model), gearing=createGearing(model), brakes=createBrakes(model);
  const wheels=createWheels(model), tyres=createTyres(model);
+ const frames=createFrames(model,paints,logos);
  function apply(s,prev){
+  if(s.frame!==prev.frame){
+   const bike=lookup('frame',s.frame);
+   frames.change(bike,bare);
+   fitViews(bike);
+   for(const obj of shadows.children.slice(-2))obj.position.x=bike.wb/1000;
+   shadows.children[0].position.x=bike.wb/2000-.025;
+  }
   if(s.drive!==prev.drive){drivetrain(s.drive);gearing(lookup('drive',s.drive))}
   if(s.brake!==prev.brake)brakes(s.brake);
   if(s.wheel!==prev.wheel)wheels(lookup('wheel',s.wheel));
   if(s.front!==prev.front||s.rear!==prev.rear)tyres(s.front,s.rear);
-  if(s.paint!==prev.paint){
+  if(s.frame!==prev.frame||s.paint!==prev.paint){
    paints.forEach(m=>{m.vertexColors=s.paint==='pearl';m.color.setHex(lookup('paint',s.paint).color);m.needsUpdate=true});
    logos.forEach(m=>m.color.setHex(['black','blue'].includes(s.paint)?0xe4e6e8:0x15131a));
   }
@@ -147,12 +167,22 @@ async function main(){
   if(!w||!h)return;
   camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);jump(focus,false);
  }).observe(stage);
- connect({apply,focus:show});
+ connect({apply,focus:i=>i===5?jump(5):show(i)});
  jump(0,false);draw();loader.hidden=true;window.modelLoaded=true;
 }
 main().catch(err=>{
  console.error(err);
  $('#studio').classList.add('static');
- stage.innerHTML='<img id="fallback" alt="Speedmax CFR 初始配置" src="data:image/jpeg;base64,'+window.fallback+'">';
- loader.innerText='当前仅显示原配图，仍可编辑清单。请用支持 WebGL 2 的浏览器查看 3D 效果。';
+ const image=new Image();
+ image.id='fallback';
+ stage.replaceChildren(image);
+ loader.innerText='当前为车型示意图，仍可编辑清单。3D 需 WebGL 2。';
+ connect({
+   apply(s,prev){
+     if(s.frame===prev.frame)return;
+     image.src='data:image/jpeg;base64,'+(window.photos[s.frame]||window.fallback);
+     image.alt='Canyon '+lookup('frame',s.frame).name+' 展示搭配';
+   },
+   focus(){}
+ });
 });

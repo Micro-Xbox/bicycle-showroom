@@ -1,3 +1,5 @@
+import {frames} from './frames.js';
+export {frames};
 export const series=[
   ['dura','Shimano','Dura-Ace Di2','R9200',12,'Dura-Ace','BR-R9270'],
   ['ultegra','Shimano','Ultegra Di2','R8100',12,'Ultegra','BR-R8170'],
@@ -34,8 +36,8 @@ export const paints=[
   {id:'red',name:'竞速红',color:0xe9351d,swatch:'#e93420'},
   {id:'blue',name:'钴蓝',color:0x1549d5,swatch:'#214ed9'}
 ];
-export const lists={drive:series,brake:series,wheel:wheels,front:tyres,rear:tyres,paint:paints};
-export const initial={drive:'dura',brake:'dura',wheel:'disc',front:'aero',rear:'tt',paint:'pearl'};
+export const lists={frame:frames,drive:series,brake:series,wheel:wheels,front:tyres,rear:tyres,paint:paints};
+export const initial={frame:'speedmax',drive:'dura',brake:'dura',wheel:'disc',front:'aero',rear:'tt',paint:'pearl'};
 export function lookup(field,id){
   const list=lists[field];
   return list.find(o=>o.id===id) || list.find(o=>o.id===initial[field]);
@@ -49,14 +51,21 @@ export function configure(state,field,value,paired=false){
   if(paired && (field==='rear'||field==='front'))updated.front=updated.rear=value;
   return normalize(updated);
 }
+export function displayBuild(id){
+  const item=lookup('frame',id);
+  return {...initial,frame:item.id,...item.parts};
+}
 export function decode(hash,saved){
   const params=new URLSearchParams(hash.replace(/^#/,''));
-  return normalize(Object.fromEntries((params.has('drive')?params:new URLSearchParams(saved)).entries()));
+  if(params.has('frame')||params.has('drive')){
+    return normalize({...displayBuild(params.get('frame')),...Object.fromEntries(params)});
+  }
+  return normalize(Object.fromEntries(new URLSearchParams(saved)));
 }
 export function summary(s){
-  const {drive:d,brake:b,front:f,rear:r,wheel:w,paint:p}=Object.fromEntries(Object.entries(s).map(([k,v])=>[k,lookup(k,v)]));
+  const {frame:bike,drive:d,brake:b,front:f,rear:r,wheel:w,paint:p}=Object.fromEntries(Object.entries(s).map(([k,v])=>[k,lookup(k,v)]));
   const tyre=t=>t.brand+' '+t.name+' · '+t.detail;
-  return [['车架','Canyon Speedmax CFR · M'],['涂装',p.name],['传动',d.brand+' '+d.name+' · '+d.ratio],
+  return [['车架','Canyon '+bike.name+' · M'],['涂装',p.name],['传动',d.brand+' '+d.name+' · '+d.ratio],
     ['刹车',b.brand+' '+b.brake+' · '+b.caliper],['碟片','前 160 mm / 后 140 mm'],
     ['轮组',w.name],['前胎',tyre(f)],['后胎',tyre(r)]];
 }
