@@ -7,7 +7,9 @@ import { gunzipSync } from 'three/addons/libs/fflate.module.js';
 import {setup} from './controls.js';
 import {lookup} from './options.js';
 import {createBrakes} from './brakes.js';
-import {createTyres} from './tyres.js';
+import {specialPaint} from './special.js';
+import {lightLogo} from './custom.js';
+import {createTyres,tyreRadius} from './tyres.js';
 import {createDrivetrain} from './drivetrain.js';
 import {createWheels,createGearing} from './hardware.js';
 
@@ -20,8 +22,27 @@ async function main(){
  const canvas=document.createElement('canvas');
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
  stage.appendChild(canvas);
- renderer.setPixelRatio(Math.min(2,devicePixelRatio));
- renderer.setSize(stage.clientWidth,stage.clientHeight);
+ // Native multisampling stays enabled while interacting. At rest we also
+ // oversample thin spokes, letter edges and clearcoat highlights. Bound the
+ // buffer by both device limits and a pixel budget for high-DPI phones.
+ canvas.style.width=canvas.style.height='100%';
+ const gl=renderer.getContext(),maxEdge=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+ let fast=false,settle;
+ function sample(){
+   const w=stage.clientWidth,h=stage.clientHeight;
+   if(!w||!h)return;
+   const target=fast?Math.min(1.6,devicePixelRatio):Math.max(2,Math.min(3.5,devicePixelRatio*1.4));
+   const budget=fast?2200000:5600000;
+   const ratio=Math.min(target,Math.sqrt(budget/(w*h)),maxEdge/Math.max(w,h));
+   if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
+     renderer.setDrawingBufferSize(w,h,ratio);
+ }
+ function interactive(){
+   fast=true;
+   clearTimeout(settle);
+   settle=setTimeout(()=>{fast=false;queue()},155);
+ }
+ sample();
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(16,stage.clientWidth/stage.clientHeight,.008,60);
  camera.position.set(.53,.55,6);
@@ -69,12 +90,15 @@ async function main(){
   [1.058,.641,0,9,6,.37,.155],[0,.64,0,7,7,.39,.164]];
  let presets=originalViews;
  function fitViews(bike){
-   if(bike.id==='speedmax'){presets=originalViews;return}
-   const wb=bike.wb/1000;
+   if((bike.base||bike.id)==='speedmax'){presets=originalViews;return}
+   const wb=bike.wb/1000,reach=(Math.sqrt(bike.stay**2-bike.drop**2)+bike.reach)/1000;
+   const ht=(338-bike.drop+bike.stack)/1000;
+   const width=wb+(bike.mtb?.86:.802),y=bike.tt?.554:bike.mtb?.53:.51;
+   const cockpit=bike.tt?[reach+.132,ht+.155,0,34,24,.78,.55]:
+     bike.flat?[reach+.055,ht+.035,0,50,28,.81,.49]:[reach+.105,ht,0,32,22,.671,.46];
    presets=[
-     [wb/2+.03,.505,0,23,8,1.72,1.14],[wb/2,.505,0,0,1.4,1.79,1.10],[wb/2-.02,.505,0,-159,10,1.76,1.16],
-     [.91,.816,0,32,22,.635,.437],originalViews[4],
-     [.525,.544,0,22,9,1.19,.705],[wb-.018,.35,-.04,193,6,.274,.21],
+     [wb/2+.03,y,0,23,8,width-.06,y*2+.14],[wb/2,y,0,0,1.4,width,y*2+.1],[wb/2-.02,y,0,-159,10,width,y*2+.14],
+     cockpit,originalViews[4],[wb/2+.035,.55,0,22,9,wb+.22,.756],[wb-.018,.35,-.04,193,6,.274,.21],
      [wb+.045,.641,0,9,6,.37,.155],originalViews[8]
    ];
  }
@@ -82,7 +106,7 @@ async function main(){
  function point(i){
   const [x,y,z,az,el,w,h]=presets[i];
   const H=stage.clientHeight,W=stage.clientWidth;
-  const near=[3,4,6,7,8].includes(i);
+  const near=[3,4,6,7,8,9].includes(i);
   const top=near?14:Math.min(92,H*.18);
   const bottom=Math.min(116,H*.24);
   const view=Math.max(w*H/(W*.97),h*H/(H-top-bottom));
@@ -95,6 +119,7 @@ async function main(){
  function draw(){
   pending=false;
   if(motion){
+   interactive();
    const {start,from,to}=motion;
    let p=Math.min((performance.now()-start)/475,1);p=p*p*(3-2*p);
    const t=from.t.clone().lerp(to.t,p),d=T.MathUtils.lerp(from.d,to.d,p);
@@ -108,14 +133,15 @@ async function main(){
   // Preserve depth precision for thin graphics when zooming out.
   camera.near=controls.getDistance()*.045;
   camera.updateProjectionMatrix();
+  sample();
   renderer.render(scene,camera);
  }
  function queue(){if(!pending){pending=true;requestAnimationFrame(draw)}}
  function jump(i,animate=true){
   focus=i;
-  const tab=i===8?6:i>5?i-1:i===5?-1:i;
+  const tab=i===9||i===5?-1:i===8?6:i>5?i-1:i;
   tabs.forEach((el,j)=>active(el,j===tab));
-  $('#studio').classList.toggle('closeup',[3,4,6,7,8].includes(i));
+  $('#studio').classList.toggle('closeup',[3,4,6,7,8,9].includes(i));
   const v=camera.position.clone().sub(controls.target);
   const to=point(i);
   controls.maxDistance=Math.max(15,to.d*2);
@@ -128,8 +154,14 @@ async function main(){
    queue();
   }
  }
+ canvas.addEventListener('pointermove',e=>{if(e.buttons)interactive()});
+ for(const event of ['pointermove','input']){
+   $('#options').addEventListener(event,e=>{
+     if((e.buttons||event==='input')&&e.target.closest('.tones,input[type=range]'))interactive();
+   });
+ }
  controls.addEventListener('change',queue);
- controls.addEventListener('start',()=>{motion=null;tabs.forEach(b=>active(b,false))});
+ controls.addEventListener('start',()=>{interactive();motion=null;tabs.forEach(b=>active(b,false))});
  function isolate(on){
   bare=on;active(frame,bare);frames.display(bare);
   frame.title=bare?'显示整车':'仅看车架';frame.setAttribute('aria-label',frame.title);shadows.visible=!bare;
@@ -153,22 +185,49 @@ async function main(){
   if(s.brake!==prev.brake)brakes(s.brake);
   if(s.wheel!==prev.wheel)wheels(lookup('wheel',s.wheel));
   if(s.front!==prev.front||s.rear!==prev.rear)tyres(s.front,s.rear);
+  if(s.frame!==prev.frame||s.front!==prev.front||s.rear!==prev.rear){
+   const bike=lookup('frame',s.frame);
+   // Ground both contact patches, even for mixed wheel sizes or tyre widths.
+   const scale=size=>size===27.5?584/622:1;
+   const f=scale(bike.wheel),r=scale(bike.rearWheel||bike.wheel);
+   model.children[7].scale.set(f,f,1);model.children[8].scale.set(r,r,1);
+   const front=f*tyreRadius(s.front),rear=r*tyreRadius(s.rear);
+   const tilt=Math.asin((front-rear)/bike.wb);
+   model.rotation.z=tilt;
+   model.position.set(.338*Math.sin(tilt),rear*.001-.338*Math.cos(tilt),0);
+   presets[7]=[bike.wb/1000+.052,(2*front-30)/1000,0,9,6,.37,.174];
+   presets[8]=[0,(2*rear-30)/1000,0,7,7,.39,.18];
+   // Interpolate to the middle of the down tube and account for the
+   // pitch of a mixed wheelset, retaining the current frame-only mode.
+   const bx=Math.sqrt(bike.stay**2-bike.drop**2);
+   const cx=bx+bike.reach*.54,cy=338-bike.drop+bike.stack*.46;
+   const badge=new T.Vector3(cx/1000,cy/1000,.022).applyEuler(model.rotation).add(model.position);
+   presets[9]=[badge.x,badge.y,badge.z,7,4,.57,.435];
+  }
   if(s.frame!==prev.frame||s.paint!==prev.paint){
-   paints.forEach(m=>{m.vertexColors=s.paint==='pearl';m.color.setHex(lookup('paint',s.paint).color);m.needsUpdate=true});
-   logos.forEach(m=>m.color.setHex(['black','blue'].includes(s.paint)?0xe4e6e8:0x15131a));
+   const {color,ink}=lookup('paint',s.paint);
+   paints.forEach(m=>{
+    if(m.vertexColors!==(s.paint==='pearl')){m.vertexColors=s.paint==='pearl';m.needsUpdate=true}
+    m.color.setHex(color);
+    specialPaint(m,ink?s.paint:null,model);
+   });
+   logos.forEach(m=>m.color.setHex(ink??(lightLogo(color)?0xe4e6e8:0x15131a)));
   }
   queue();
  }
  if(document.fullscreenEnabled)$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
  else $('#full').style.display='none';
  canvas.addEventListener('dblclick',()=>jump(focus));
+ let width=stage.clientWidth,height=stage.clientHeight;
  new ResizeObserver(()=>{
   const w=stage.clientWidth,h=stage.clientHeight;
-  if(!w||!h)return;
-  camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);jump(focus,false);
+  if(!w||!h||(width===w&&height===h))return;
+  width=w;height=h;
+  camera.aspect=w/h;camera.updateProjectionMatrix();jump(focus,false);
  }).observe(stage);
- connect({apply,focus:i=>i===5?jump(5):show(i)});
- jump(0,false);draw();loader.hidden=true;window.modelLoaded=true;
+ connect({apply,focus:i=>i===5||i===9?jump(i):show(i)});
+ jump(0,false);
+ requestAnimationFrame(()=>{loader.hidden=true;window.modelLoaded=true});
 }
 main().catch(err=>{
  console.error(err);

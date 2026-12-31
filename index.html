@@ -1,66 +1,73 @@
 <!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>自行车展厅 · Bicycle Showroom</title>
-<meta name="description" content="探索 Canyon Speedmax、Aeroad、Ultimate 和 Endurace 四款 CFR 车架。在 3D 配车室自选 Shimano 和 SRAM 套件、刹车、轮组、前后轮胎及涂装。">
-<link rel="stylesheet" href="gallery.css?v=4"></head>
+<meta name="description" content="浏览 Canyon 铁三、公路、砾石、山地和城市车架，进入 3D 配车室用光谱自选涂装，调节前后轮框高，搭配 Shimano 与 SRAM 套件。">
+<link rel="stylesheet" href="gallery.css?v=5">
+<script defer src="gallery.js?v=5"></script>
+</head>
 <body>
-<header><a class="brand" href="./"><svg width="49" height="30" viewBox="0 0 49 30" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="11" cy="18" r="9"/><circle cx="38" cy="18" r="9"/><path d="M11 18 21 6h11l-9 12H11m12 0L18 2h-5m25 16L31 2h6"/></svg>自行车展厅</a><span>BICYCLE SHOWROOM</span><a class="link" href="https://github.com/Micro-Xbox/bicycle-showroom">GitHub ↗</a></header>
+<header>
+  <a class="brand" href="./"><svg width="49" height="30" viewBox="0 0 49 30" stroke-width="2.6" aria-hidden="true"><circle cx="11" cy="18" r="9"/><circle cx="38" cy="18" r="9"/><path d="M11 18 21 6h11l-9 12H11m12 0L18 2h-5m25 16L31 2h6"/></svg>自行车展厅</a>
+  <span>BICYCLE SHOWROOM</span>
+  <a class="link" href="https://github.com/Micro-Xbox/bicycle-showroom">GitHub ↗</a>
+</header>
 <main>
-<nav class="models" aria-label="Canyon 车型">
-<a href="#speedmax" aria-current="true">Speedmax <span>铁人三项</span></a>
-<a href="#aeroad">Aeroad <span>气动竞赛</span></a>
-<a href="#ultimate">Ultimate <span>轻量爬坡</span></a>
-<a href="#endurace">Endurace <span>长途耐力</span></a>
-</nav>
-<div class="lead"><div aria-live="polite"><small><i></i><span>展车 001　 /　 铁人三项</span></small><h1>Speedmax <em>CFR Di2</em></h1></div>
-<a class="cta" href="exhibits/speedmax/#frame=speedmax">进入 3D 配车 <b>↗</b></a></div>
-<figure><a href="exhibits/speedmax/#frame=speedmax"><img id="bike" width="2160" height="1412" src="assets/speedmax.webp" alt="Canyon Speedmax CFR Di2 珠光白斜侧面，点击进入三维展厅"></a>
-<figcaption><strong>CANYON</strong><div><button aria-pressed="true">斜侧</button><button aria-pressed="false">正侧</button></div></figcaption></figure>
-<div class="presets">
-<strong>试配方案</strong>
-<a href="exhibits/speedmax/#drive=claris&amp;brake=claris&amp;wheel=low&amp;front=gp&amp;rear=gp&amp;paint=pearl">Claris · 2 × 8 ↗</a>
-<a href="exhibits/speedmax/#drive=105&amp;brake=105&amp;wheel=mid&amp;front=corsa&amp;rear=corsa&amp;paint=blue">105 Di2 · 2 × 12 ↗</a>
-<a href="exhibits/speedmax/#drive=red&amp;brake=red&amp;wheel=mixed&amp;front=pzero&amp;rear=pzero&amp;paint=black">SRAM RED AXS · 2 × 12 ↗</a>
-<a id="resume" href="exhibits/speedmax/" hidden>继续上次配车 ↗</a>
-</div>
-<section><div><h2>为长距离铁三设计</h2><p>从一体式休息把到座后的水壶架，补给系统沿车身中线布置。转到车头看臂托和补水舱，也可以单独查看贴合后轮弧线的车架。</p></div>
-<dl><dt>车架尺码</dt><dd>M</dd><dt>轴距</dt><dd id="wb">1,013 mm</dd><dt>展示轮组</dt><dd id="wheels">85 mm 前轮 · 封闭后轮</dd><dt>展示传动</dt><dd>Dura-Ace Di2 · 2 × 12</dd></dl></section>
+  <nav class="groups" aria-label="车型分类"></nav>
+  <div class="lead">
+    <div class="title" aria-live="polite" aria-atomic="true">
+      <small><span id="position"></span><span id="kind">铁人三项</span></small>
+      <h1>Speedmax <em>CFR</em></h1>
+    </div>
+    <button id="browse" aria-haspopup="dialog" aria-controls="catalog">
+      <svg viewBox="0 0 24 24" width="19" height="19" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>选车架
+    </button>
+    <a class="cta" href="exhibits/speedmax/?v=5#frame=speedmax">进入 3D 配车 <b>↗</b></a>
+  </div>
+  <figure>
+    <a href="exhibits/speedmax/?v=5#frame=speedmax"><img id="bike" width="2160" height="1412" src="assets/speedmax.jpg" alt="Canyon Speedmax CFR，点击进入 3D 配车室"></a>
+    <figcaption>
+      <strong>CANYON</strong>
+      <div id="angles"><button aria-pressed="true">斜侧</button><button aria-pressed="false">正侧</button></div>
+    </figcaption>
+    <div class="step">
+      <button id="previous" aria-label="上一款车架"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button id="next" aria-label="下一款车架"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+  </figure>
+  <div class="presets">
+    <strong>试配方案</strong>
+    <a href="exhibits/speedmax/?v=5#drive=claris&amp;brake=claris&amp;wheel=low&amp;front=gp&amp;rear=gp&amp;paint=pearl">Claris · 2 × 8 ↗</a>
+    <a href="exhibits/speedmax/?v=5#drive=105&amp;brake=105&amp;wheel=mid&amp;front=corsa&amp;rear=corsa&amp;paint=blue">105 Di2 · 2 × 12 ↗</a>
+    <a href="exhibits/speedmax/?v=5#drive=red&amp;brake=red&amp;wheel=mixed&amp;front=pzero&amp;rear=pzero&amp;paint=black">SRAM RED AXS · 2 × 12 ↗</a>
+    <a id="resume" href="exhibits/speedmax/?v=5" hidden>继续上次配车 ↗</a>
+  </div>
+  <section>
+    <div>
+      <h2>为长距离铁三设计</h2>
+      <p>从一体式休息把到座后的水壶架，补给系统沿车身中线布置。</p>
+      <a id="source" target="_blank" rel="noopener" hidden>查看 Canyon 车型资料 ↗</a>
+    </div>
+    <dl>
+      <dt>参考尺码</dt><dd id="size">M</dd>
+      <dt>轴距</dt><dd id="wb">1,013 mm</dd>
+      <dt>展示轮组</dt><dd id="wheels">前 85 mm · 后封闭轮</dd>
+      <dt>展示传动</dt><dd id="drive">Dura-Ace Di2</dd>
+    </dl>
+  </section>
 </main>
-<footer>独立三维建模作品。展示搭配仅供外观参考，部分尺寸依据照片估算。<a href="exhibits/speedmax/index.html" download="Canyon-3D.html">下载离线配车室 ↓</a></footer>
-<script>
-const $=s=>document.querySelector(s), img=$('#bike');
-const models=[...document.querySelectorAll('.models a')], angles=document.querySelectorAll('figcaption button');
-const specs=[
-  ['珠光白','1,013','85 mm 前轮 · 封闭后轮',$('h2').textContent,$('section p').textContent],
-  ['竞速红','988','前后 62 mm','压低迎风面积','从正侧面看，宽阔的下管、扁平的座管和低位后上叉勾勒出 Aeroad 的气动轮廓。转到弯把视角，可以近看扁平的把顶和一体式把立。'],
-  ['钴蓝','988','前后 50 mm','看轻量爬坡车的后三角','Ultimate 和 Aeroad 的 M 码轴距同为 988 mm。保留同一套轮组，换到 Ultimate，就能看出更纤细的管型和更高的后上叉接点。'],
-  ['曜石黑','990','前 62 mm · 后 85 mm','为长途骑行留出舒适空间','从背面观察 Endurace 的分体式座管，再转到弯把视角看较高的握位。选配前后不同的轮胎，还能对比胎壁颜色与黑色车架的搭配。']
-];
-const presets=[...document.querySelectorAll('.presets a:not(#resume)')].map(a=>[a,a.hash.slice(1)]);
-let side=0;
-function display(){
-  const i=Math.max(0,models.findIndex(a=>a.hash===location.hash));
-  const model=models[i], frame=model.hash.slice(1), name=model.firstChild.textContent.trim();
-  const [paint,wb,wheels,title,description]=specs[i];
-  models.forEach(a=>a.setAttribute('aria-current',String(a===model)));
-  angles.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===side)));
-  $('small span').textContent='展车 00'+(i+1)+'　 /　 '+model.lastElementChild.textContent;
-  $('h1').firstChild.textContent=name+' ';
-  const source=i?frame+(side?'-profile':'')+'.jpg':(side?'profile':'speedmax')+'.webp';
-  img.src='assets/'+source;
-  img.alt='Canyon '+name+' CFR Di2 '+paint+angles[side].textContent+'面，点击进入三维展厅';
-  $('.cta').hash=$('figure a').hash='frame='+frame;
-  for(const [a,params] of presets)a.hash='frame='+frame+'&'+params;
-  $('#wb').textContent=wb+' mm';
-  $('#wheels').textContent=wheels;
-  $('h2').textContent=title;
-  $('section p').textContent=description;
-}
-angles.forEach((button,i)=>button.onclick=()=>{side=i;display()});
-addEventListener('hashchange',display);
-addEventListener('pageshow',()=>{
-  try{$('#resume').hidden=!localStorage.getItem('speedmax-config-1')}catch{}
-});
-display();
-</script></body></html>
+<footer>独立三维建模作品，部分尺寸依据照片估算。试配仅供外观参考。<a href="exhibits/speedmax/index.html?v=5" download="Canyon-3D.html">下载离线配车室 ↓</a></footer>
+<dialog id="catalog" aria-labelledby="catalogTitle">
+  <div class="bar">
+    <h2 id="catalogTitle">选择车架</h2>
+    <button id="close" aria-label="关闭">×</button>
+  </div>
+  <input id="search" type="search" aria-label="搜索车架名称或用途" placeholder="搜索车架名称或用途" autocomplete="off" spellcheck="false">
+  <nav class="groups" aria-label="筛选车架"></nav>
+  <span id="count" role="status"></span>
+  <div id="results"></div>
+</dialog>
+</body>
+</html>

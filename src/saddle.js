@@ -2,11 +2,11 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 // X is forward. Seat tube and saddle dimensions are authored in millimetres.
-export function createSaddle(type,seatX,seatY) {
+export function createSaddle(type,seatX,seatY,angle=73.5) {
   const assembly=new T.Group();
   assembly.name=type+' / seat assembly';
   assembly.scale.setScalar(.001);
-  const axis=y=>seatX-.303*(y-seatY);
+  const axis=y=>seatX-(y-seatY)/Math.tan(angle*Math.PI/180);
   const cx=axis(947)-12;
   const point=(x,y,z)=>new T.Vector3(x,y,z);
   const finish=(color,metalness,roughness)=>new T.MeshStandardMaterial({color,metalness,roughness});

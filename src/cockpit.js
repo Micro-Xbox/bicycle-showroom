@@ -3,6 +3,8 @@ import * as T from 'three';
 // Reach, headset stack, half-width at the hoods, drop, flare, top chord,
 // and rise from the stem clamp to the centre of the bar, all in mm.
 const profiles = {
+  cross:    [90,18,205,127,16,40,7],
+  gravel:   [80,24,212,116,46,43,12],
   aeroad:   [110,12,184,126,18,55,1],
   ultimate: [102,19,197,123,11,43,10],
   endurace: [ 88,29,201,113,16,39,16]

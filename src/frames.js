@@ -1,28 +1,20 @@
+import {path,viewBox} from './wordmark.js';
 import * as T from 'three';
 import {createCockpit} from './cockpit.js';
 import {createSaddle} from './saddle.js';
 
-// M-size reference dimensions in millimetres. Axle centre height is shared
-// across the showroom's 700C wheels. Finishes and parts are display builds.
-export const frames=[
-  {id:'speedmax',name:'Speedmax CFR',kind:'铁人三项',wb:1013,drop:75,stay:420,stack:481,reach:440,
-    hint:'一体式休息把与前后补水系统',parts:{wheel:'disc',front:'aero',rear:'tt',paint:'pearl'}},
-  {id:'aeroad',name:'Aeroad CFR',kind:'气动竞赛',wb:988,drop:70,stay:410,stack:560,reach:393,head:73.25,seat:522,
-    hint:'气动管型、低位后上叉与扁平弯把',parts:{wheel:'mid',front:'aero',rear:'tt',paint:'red'}},
-  {id:'ultimate',name:'Ultimate CFR',kind:'轻量爬坡',wb:988,drop:73,stay:410,stack:560,reach:393,head:73.3,seat:510,
-    hint:'纤细管型、高位后上叉与窄座管',parts:{wheel:'low',front:'corsa',rear:'corsa',paint:'blue'}},
-  {id:'endurace',name:'Endurace CFR',kind:'长途耐力',wb:990,drop:73,stay:413,stack:563,reach:393,head:73.25,seat:522,
-    hint:'抬高的握位与分体式弹性座管',parts:{wheel:'mixed',front:'pzero',rear:'pzero',paint:'black'}}
-];
+import {frames} from './catalog.js';
+import {chassis} from './chassis.js';
+export {frames};
 export function dimensions(spec){
   const {stay,drop,seat,head,stack,reach}=spec;
-  const angle=T.MathUtils.degToRad(73.5);
+  const angle=T.MathUtils.degToRad(spec.seatAngle);
   const bx=Math.sqrt(stay*stay-drop*drop),by=338-drop;
   const hx=bx+reach,hy=by+stack;
   if(!seat)return {bx,by,hx,hy};
   const sx=bx-seat*Math.cos(angle),sy=by+seat*Math.sin(angle);
   const rad=T.MathUtils.degToRad(head);
-  return {bx,by,hx,hy,sx,sy,fx:hx+142*Math.cos(rad),fy:hy-142*Math.sin(rad)};
+  return {bx,by,hx,hy,sx,sy,fx:hx+spec.headLength*Math.cos(rad),fy:hy-spec.headLength*Math.sin(rad)};
 }
 const pow=(x,p)=>Math.sign(x)*Math.pow(Math.abs(x),p);
 
@@ -65,63 +57,72 @@ function shellRows(stations){
   });
 }
 
-// Stencil coordinates in a unit letter box. Use the carbon surface itself
-// for the transfer, including the rounded edges of the tube.
+// Rasterise the manufacturer's vector shapes at their native aspect ratio.
+// The clear border prevents mip bleed on curved edges at mobile resolutions.
 function makeStencil(){
   const c=document.createElement('canvas');
-  c.width=2048;c.height=256;
+  c.width=4096;c.height=512;
   const g=c.getContext('2d');
   g.fillStyle='black';g.fillRect(0,0,c.width,c.height);
-  // Generous black margins keep the edge of the clamp-to-edge texture
-  // clear even on small mip levels seen from across the showroom.
-  g.translate(128,24);g.scale(1792/7.8,208);g.fillStyle='white';
-  for(const letter of 'CANYON'){
-    if(letter==='C'||letter==='O'){
-      g.beginPath();
-      g.roundRect(0,0,1,1,.44);
-      g.roundRect(.25,.21,.5,.58,.22);
-      g.fill('evenodd');
-      if(letter==='C'){
-        g.fillStyle='black';g.fillRect(.62,.22,.4,.56);g.fillStyle='white';
-      }
-    }else{
-      const poly=points=>{g.beginPath();points.forEach(([x,y])=>g.lineTo(x,y));g.fill()};
-      if(letter==='N'){
-        g.fillRect(0,0,.25,1);g.fillRect(.75,0,.25,1);
-        poly([[.04,0],[.31,0],[.97,1],[.7,1]]);
-      }else if(letter==='A'){
-        poly([[0,1],[.36,0],[.64,0],[1,1],[.74,1],[.5,.32],[.26,1]]);
-      }else{
-        poly([[0,0],[.29,0],[.5,.43],[.71,0],[1,0],[.635,.66],[.635,1],[.365,1],[.365,.66]]);
-      }
-    }
-    g.translate(1.36,0);
-  }
+  const [x,y,w,h]=viewBox;
+  g.translate(256,48);g.scale(3584/w,416/h);g.translate(-x,-y);
+  g.fillStyle='white';
+  if(typeof Path2D!=='undefined')g.fill(new Path2D(path));
   const texture=new T.CanvasTexture(c);
-  texture.anisotropy=4;
+  texture.anisotropy=16;
   return texture;
 }
-function lettering(mesh,material,x,y,ux,uy,vx,vy){
+function lettering(mesh,material,x,y,ux,uy,vx,vy,world=false){
   const base=mesh.geometry,positions=base.attributes.position,ns=base.attributes.normal;
-  const xy=[],faces=[],det=ux*vy-uy*vx;
+  // The official wordmark already includes the slant. Keep the two texture
+  // axes orthogonal, compensating for the blank border, on both sides.
+  const aspect=viewBox[3]/viewBox[2]*(3584/4096)/(416/512);
+  const thickness=world?Math.min(1,Math.hypot(vx,vy)/(Math.hypot(ux,uy)*aspect)):1;
+  vx=-uy*aspect*thickness;vy=ux*aspect*thickness;
+  const xy=[],faces=[],det=ux*vy-uy*vx,signs=[];
+  const point=new T.Vector3(),normal=new T.Vector3();
+  const transform=world?new T.Matrix3().getNormalMatrix(mesh.matrixWorld):null;
   for(let i=0;i<positions.count;i++){
-    const dx=positions.getX(i)-x,dy=positions.getY(i)-y;
-    const sign=ns.getZ(i)>=0?1:-1;
+    point.fromBufferAttribute(positions,i);normal.fromBufferAttribute(ns,i);
+    if(world){
+      point.applyMatrix4(mesh.matrixWorld).multiplyScalar(1000);
+      normal.applyNormalMatrix(transform);
+    }
+    const dx=point.x-x,dy=point.y-y;
+    let sign=normal.z>.035?1:normal.z<-.035?-1:0;
+    if(sign*point.z<0)sign=0; // inward faces of fork legs and armrests
+    signs.push(sign);
     xy.push(.5+sign*(dx*vy-dy*vx)/det,.5+(dy*ux-dx*uy)/det);
   }
   const idx=base.index.array;
   for(let i=0;i<idx.length;i+=3){
-    const tri=[idx[i],idx[i+1],idx[i+2]];
-    if(tri.every(j=>ns.getZ(j)>.05)||tri.every(j=>ns.getZ(j)<-.05))faces.push(...tri);
+    const [a,b,c]=[idx[i],idx[i+1],idx[i+2]];
+    if(signs[a]&&signs[a]===signs[b]&&signs[a]===signs[c])faces.push(a,b,c);
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',positions);geo.setAttribute('normal',ns);
   geo.setAttribute('uv',new T.Float32BufferAttribute(xy,2));geo.setIndex(faces);
   const mark=new T.Mesh(geo,material);
-  mark.name='Canyon / surface graphics';
+  mark.name='Canyon / vector transfer';
   mesh.add(mark);
 }
-
+function dressOriginal(model,original,letter){
+  model.updateMatrixWorld(true);
+  const white=letter.clone();white.color.setHex(0xf6f6f7);
+  // Project onto the actual curved surfaces instead of flat decal planes.
+  for(const [group,prefix,centreX,centreY,dx,dy,width,mat] of [
+    [0,'R134',654,502,338,349,78,letter],
+    [1,'Wide_stance',985,451,63,-205,28,letter],
+    [2,'Splitter_plate',155,871,124,-13,18,white],
+    [5,'Aeroshield',1012,967,179,23,25,white]
+  ]){
+    const parts=original[group].children;
+    const baked=parts.find(o=>o.name.includes('stencil'));
+    baked.visible=false;
+    const surface=parts.find(o=>o.name.startsWith(prefix));
+    lettering(surface,mat,centreX,centreY,dx,dy,width,0,true);
+  }
+}
 function roadModel(spec,paint,letter){
   const {id,wb}=spec;
   const aero=id==='aeroad',light=id==='ultimate';
@@ -187,7 +188,7 @@ function roadModel(spec,paint,letter){
   }
   stations.push([rear(sy-35)-sw,sy-35,18,rear(sy-48)+sw+4,sy-48,16]);
   const main=loft(shell,'Continuous frame shell',shellRows(stations),paint,true);
-  const centre=light?526:518, extent=light?288:329;
+  const centre=light?526:518, extent=light?298:330;
   lettering(main,letter,middle(centre)+2,centre,extent*.86,extent,-chord*.92,4);
 
   function blade(name,sections,vertical=true,exponent=.68,m=paint){
@@ -265,7 +266,18 @@ export function createFrames(model,paints,logos){
   const paint=[...paints][0];
   const alternatives=new T.Group();
   model.add(alternatives);
-  let current=null,geometry=null,letter=null;
+  let current=null,geometry=null;
+  const letter=[...logos][0].clone();
+  letter.alphaMap=makeStencil();
+  // Fractional mask coverage and mipmaps keep narrow strokes intact.
+  letter.transparent=true;
+  letter.depthWrite=false;
+  letter.alphaTest=.015;
+  letter.polygonOffset=true;
+  letter.polygonOffsetFactor=-1;
+  letter.polygonOffsetUnits=-3;
+  logos.add(letter);
+  dressOriginal(model,original,letter);
   const cache=new Map();
   function display(bare){
     original.forEach((m,i)=>m.visible=i<7?(!current&&(!bare||i<2)):!bare);
@@ -274,18 +286,15 @@ export function createFrames(model,paints,logos){
   function change(spec,bare){
     if(current)alternatives.remove(current.shell,current.saddle,current.bar);
     current=null;
+    original[0].children.find(m=>m.name==='Frame_series').visible=spec.id!=='roth';
+    if(spec.base)spec=frames.find(m=>m.id===spec.base);
     geometry=dimensions(spec);
     if(spec.id!=='speedmax'){
-      if(!letter){
-        letter=[...logos][0].clone();
-        letter.alphaMap=makeStencil();
-        letter.alphaTest=.44;
-        letter.polygonOffset=true;
-        letter.polygonOffsetFactor=-1;
-        letter.polygonOffsetUnits=-2;
-        logos.add(letter);
+      if(!cache.has(spec.id)){
+        const assembly=spec.family==='road'?roadModel(spec,paint,letter)
+          :chassis(spec,geometry,paint,letter,loft,lettering,original);
+        cache.set(spec.id,assembly);
       }
-      if(!cache.has(spec.id))cache.set(spec.id,roadModel(spec,paint,letter));
       current=cache.get(spec.id);
       alternatives.add(current.shell,current.saddle,current.bar);
     }

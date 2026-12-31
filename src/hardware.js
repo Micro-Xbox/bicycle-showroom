@@ -1,46 +1,92 @@
 import * as T from 'three';
 
-const named=(group,names)=>group.children.filter(m=>names.includes(m.userData.name));
+const matching=(parts,names)=>parts.filter(m=>names.includes(m.userData.name));
+const named=(group,names)=>matching(group.children,names);
 
-// Keep the rim's outer edge at the tyre bead. Remap spoke ends and the inner
-// edge together, preserving the unscaled hub and the curvature of the decals.
+// The 622 mm wheel has a 311 mm bead seat. The reference rim's inside edge
+// is at 226 mm. Each moving mesh has one reusable buffer for the entire range.
+const bead=.311, referenceDepth=85;
+const rim='85 mm / carbon toroid';
+const transfers=['Rim ID','Series ID','A insignia','DT monogram','Swiss logotype'];
+
+function reshapePart(mesh){
+  const name=mesh.userData.name, original=mesh.geometry;
+  const printed=transfers.includes(name), shell=name===rim;
+  const {x:cx,y:cy}=mesh.position;
+  const source=original.attributes.position;
+  const target=original.clone();
+  // Even the 313.3 mm rim lip sits within this sphere at every depth.
+  // Keep culling cheap while the slider moves. Exact boxes are lazy.
+  target.boundingSphere=new T.Sphere(mesh.position.clone().negate(),.315);
+  const pos=target.attributes.position.setUsage(T.DynamicDrawUsage);
+  const normal=target.attributes.normal, baseNormal=original.attributes.normal;
+  if(shell)normal.setUsage(T.DynamicDrawUsage);
+  const radius=new Float32Array(pos.count);
+  const weight=new Float32Array(pos.count);
+  for(let i=0;i<source.count;i++){
+    const r=radius[i]=Math.hypot(source.getX(i)+cx,source.getY(i)+cy);
+    // Spokes consist of two rings of vertices, one at the hub and one
+    // inside the nipple. Keep the hub ring and shoulder completely fixed.
+    if(shell||printed)weight[i]=Math.max(0,(bead-r)/.085);
+    else if(name==='Nipple'||(name==='Aero spoke'&&r>.2))weight[i]=1;
+  }
+  return depth=>{
+    if(depth===referenceDepth){mesh.geometry=original;return}
+    const shift=(referenceDepth-depth)/1000, scale=depth/referenceDepth;
+    // Reduce the width of the lettering with its height on shallow rims.
+    const width=Math.min(scale,1.14);
+    for(let i=0;i<source.count;i++){
+      if(!weight[i])continue;
+      const x=source.getX(i)+cx,y=source.getY(i)+cy;
+      const r=radius[i]+shift*weight[i];
+      if(printed){
+        const u=x*width;
+        pos.setXY(i,u-cx,Math.sign(y)*Math.sqrt(r*r-u*u)-cy);
+      }else{
+        const ratio=r/radius[i];
+        pos.setXY(i,x*ratio-cx,y*ratio-cy);
+        if(shell){
+          const nx=baseNormal.getX(i),ny=baseNormal.getY(i),nz=baseNormal.getZ(i)*scale;
+          const length=Math.sqrt(nx*nx+ny*ny+nz*nz);
+          normal.setXYZ(i,nx/length,ny/length,nz/length);
+        }
+      }
+    }
+    pos.needsUpdate=true;
+    if(shell)normal.needsUpdate=true;
+    target.boundingBox=null;
+    mesh.geometry=target;
+  };
+}
+
+function spokeWheel(parts){
+  const adjust=matching(parts,[rim,...transfers,'Nipple','Aero spoke']).map(reshapePart);
+  const valves=matching(parts,['Presta stem','Valve core'])
+    .map(m=>({m,y:m.position.y}));
+  let previous;
+  return depth=>{
+    if(depth===previous)return;
+    for(const part of parts)part.visible=!!depth;
+    if(depth){
+      for(const update of adjust)update(depth);
+      for(const {m,y} of valves)m.position.y=y+(referenceDepth-depth)/1000;
+    }
+    previous=depth;
+  };
+}
+
 export function createWheels(model){
   const [front,rear]=model.children.slice(7,9);
   const disc=named(rear,['DT monogram','Swiss logotype','Bead tape','Twin lenticular disc','ARC','1100','Axial stripe','Access door','Valve patch']);
-  const frontParts=named(front,['Rim ID','Series ID','A insignia','DT monogram','Swiss logotype','Bead tape','85 mm / carbon toroid','Aero spoke','Spoke shoulder','Nipple','Presta stem','Valve core']);
+  const frontParts=named(front,[...transfers,rim,'Bead tape','Aero spoke','Spoke shoulder','Nipple','Presta stem','Valve core']);
+  // Both original axles already have their own hubs, including the rear.
   const rearParts=frontParts.map(m=>m.clone());
-  rearParts.push(...named(front,['DICUT 180']).map(m=>m.clone()));
   rear.add(...rearParts);
-  const originals=new Map([...frontParts,...rearParts].map(m=>[m,m.geometry]));
-  const cache=new Map();
-  function geometry(part,depth){
-    const original=originals.get(part);
-    if(depth===85)return original;
-    const key=original.uuid+':'+depth;
-    if(cache.has(key))return cache.get(key);
-    const g=original.clone(), attr=g.attributes.position;
-    const name=part.userData.name, d=(85-depth)/1000;
-    for(let i=0;i<attr.count;i++){
-      const x=attr.getX(i)+part.position.x, y=attr.getY(i)+part.position.y;
-      const r=Math.hypot(x,y);
-      let shift=0;
-      if(['Nipple','Presta stem','Valve core'].includes(name))shift=d;
-      else if(name==='Aero spoke')shift=d*T.MathUtils.clamp((r-.023)/.203,0,1);
-      else if(r>.18)shift=d*T.MathUtils.clamp((.313-r)/.087,0,1);
-      if(shift)attr.setXY(i,attr.getX(i)+x*shift/r,attr.getY(i)+y*shift/r);
-    }
-    g.computeBoundingSphere();
-    g.computeBoundingBox();
-    cache.set(key,g);
-    return g;
-  }
+  const frontWheel=spokeWheel(frontParts), rearWheel=spokeWheel(rearParts);
   return ({front:f,rear:r})=>{
-    for(const part of frontParts)part.geometry=geometry(part,f);
+    frontWheel(f);
+    rearWheel(r);
     for(const part of disc)part.visible=!r;
-    for(const part of rearParts){
-      part.visible=!!r;
-      if(r)part.geometry=geometry(part,r);
-    }
   };
 }
 
