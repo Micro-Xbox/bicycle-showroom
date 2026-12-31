@@ -54,6 +54,7 @@ function renderPhoto(){
   angles.forEach((button,i)=>button.setAttribute('aria-pressed',String(side===i)));
   const img=$('#bike');
   img.src=photo(id,side);
+  img.classList.toggle('roomy',Boolean(original[id]||current.tt||current.base==='aeroad'));
   img.alt='Canyon '+current.name+' '+(original[id]&&side===0?'斜侧':'正侧')+'面，点击进入 3D 配车室';
 }
 function display(){
@@ -71,7 +72,7 @@ function display(){
   heading.classList.toggle('long',name.length>19);
   document.title='Canyon '+name+' · 自行车展厅';
   renderPhoto();
-  $('#wind').hash=$('.cta').hash=$('figure a').hash='frame='+id;
+  for(const link of document.querySelectorAll('.entries a, figure a'))link.hash='frame='+id;
   for(const [a,params] of presets)a.hash='frame='+id+'&'+params;
   const [title,description]=original[id]||[kind,hint];
   $('section h2').textContent=title;

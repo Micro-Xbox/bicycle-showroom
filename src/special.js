@@ -191,3 +191,14 @@ export function specialPaint(material,id,model){
   };
   material.needsUpdate=true;
 }
+
+// The ray pass evaluates the same procedural paint at the world-space hit.
+// Estimate a pixel footprint explicitly; derivatives inside divergent paths
+// are undefined and would break the fine stripes on secondary rays.
+export function rayCoat(id){
+  if(!Object.hasOwn(finishes,id))return 'void coat(vec3 p,inout vec3 c,inout float r,inout float m){}';
+  return (common+finishes[id])
+    .replace('varying vec3 frameMM;', 'vec3 vViewPosition;')
+    .replace('fwidth(distanceToEdge)','0.45')
+    .replace('fwidth(cycles)','0.055');
+}

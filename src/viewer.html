@@ -6,7 +6,7 @@
 <style>__STYLE__</style></head>
 <body>
 <header>
-<a id="home" href="../../?v=6" aria-label="返回自行车展厅"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg><span>自行车展厅</span></a>
+<a id="home" href="../../?v=7" aria-label="返回自行车展厅"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg><span>自行车展厅</span></a>
 <span class="eyebrow">CANYON　/　SPEEDMAX CFR</span>
 <div id="modes" role="group" aria-label="展厅模式">
 <button id="buildMode" aria-pressed="true">配车室</button>
@@ -17,7 +17,8 @@
 <div id="levels" role="group" aria-label="画质设置" hidden>
 <button><b>高</b><small>多重采样 · 实时阴影</small></button>
 <button><b>更高</b><small>精细阴影 · 柔光倒影</small></button>
-<button><b>最高</b><small>伪光线追踪 · 高清倒影</small></button>
+<button><b>最高</b><small>超采样 · 高清倒影</small></button>
+<button id="directTrace">光线追踪 <span>↗</span><small>在大图欣赏中逐步渲染</small></button>
 </div>
 </div>
 <button id="share" aria-label="分享配置"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M5 12v8h14v-8"/></svg><span>分享配置</span></button>
@@ -31,10 +32,35 @@
 <div class="title"><h1>SPEEDMAX <em>CFR</em></h1><div id="description"></div>
 <div id="windReadout"><i></i><span id="motionState"></span><b id="conditions"></b></div></div>
 <div class="tools">
+<button id="show" title="大图欣赏" aria-label="大图欣赏"><svg viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>欣赏</button>
 <button id="frame" title="仅看车架" aria-label="仅看车架" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16l7-9 3 11zm7-9 9-1-6 12m6-12 4 10M7 4h3M8.1 4 9 7m7-4h4m-3 0 1 3"/></svg></button>
 <button id="reset" title="复位视角" aria-label="复位视角"><svg viewBox="0 0 24 24"><path d="M3.6 11a8.5 8.5 0 1 1 2.3 7M3 5v6h6"/></svg></button>
 <button id="full" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
 </div>
+</div>
+<div id="exhibit" aria-label="大图欣赏">
+<div id="showTop">
+<button id="leaveShow" class="glass"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>返回</button>
+<strong id="bikeName"></strong>
+<div id="traceStatus" hidden><span></span><div><i></i></div></div>
+<div id="showSettings" class="glass">
+<button id="ray" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 4l10 13 9-13m-6 1 6-1 1 6M2 18h20M12 2v11" /></svg>光线追踪<i></i></button>
+</div>
+<button id="saveShot" title="保存图片" aria-label="保存图片" class="glass"><svg viewBox="0 0 24 24"><path d="M12 3v12l-5-5m5 5 5-5M4 15v5h16v-5"/></svg></button>
+<button id="showFull" title="全屏" aria-label="全屏" class="glass"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+</div>
+<div id="showBottom">
+<div id="anglesShow" class="glass" role="group" aria-label="欣赏视角"><button>正侧</button><button>斜侧</button><button>背面</button><button>传动</button><button>车标</button></div>
+<div id="lensTools" class="glass">
+<button id="zoomOut" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<button id="fit" title="恢复整车大小" aria-label="恢复整车大小">100%</button>
+<button id="zoomIn" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+<button id="spin" title="自动旋转" aria-label="自动旋转" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M10 6Q2 7 2 12t10 6q10 0 10-6 0-4-7-6m3-3-3 3 3 3M9 11l4 2-4 2z"/></svg></button>
+<button id="turnView" title="旋转画布 90°" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 16V4h10m0 0-3 3m3-3-3-3"/><rect x="9" y="10" width="12" height="10" rx="2"/></svg>转屏</button>
+<button id="skin" aria-pressed="false" title="切换深浅背景" aria-label="切换深浅背景"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16Z" fill="currentColor"/></svg></button>
+</div>
+</div>
+<button id="clean" class="glass" aria-label="隐藏工具栏" aria-pressed="false" title="隐藏工具栏"><svg viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="eyeLine" d="M4 4l16 16"/></svg></button>
 </div>
 <div id="palette" aria-label="车架涂装"></div>
 <nav aria-label="模型视角"><button>斜侧</button><button>正侧</button><button>背面</button><button>休息把</button><button>传动</button><button>刹车</button><button>轮胎</button></nav>

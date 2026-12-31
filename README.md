@@ -27,9 +27,19 @@
 | [Grail CFR × Valtteri Bottas](https://micro-xbox.github.io/bicycle-showroom/#vb77) | [VB 77 镜面方格](https://media-centre.canyon.com/en-INT/252479-canyon-and-valtteri-bottas-partner-up-to-bring-disco-vibes-to-the-limited-edition-grail-cfr-vb-77/) |
 | [Grail CFR × DT Swiss](https://micro-xbox.github.io/bicycle-showroom/#dtswiss) | [All-Terrain Racing 车队图案](https://media-centre.canyon.com/en-INT/260021-new-canyon-x-dt-swiss-all-terrain-racing-team-launched/) |
 
+## 大图欣赏与光线追踪
+
+[打开大图欣赏](https://micro-xbox.github.io/bicycle-showroom/exhibits/speedmax/?v=7&view=1#frame=speedmax) · [直接开启光线追踪](https://micro-xbox.github.io/bicycle-showroom/exhibits/speedmax/?v=7&view=1&rt=1#frame=speedmax)
+
+在配车室或风洞点「欣赏」，当前整车会按实际轮廓居中放大。点右下方的眼睛图标隐藏工具栏，按 H 也可以切换。竖屏手机点「转屏」让车身沿屏幕长边展开。拖动旋转、滚轮或双指缩放，点缩放百分比复位。右上角的下载按钮可保存不带工具栏的 PNG。
+
+在欣赏窗口点「光线追踪」，或在配车室的「画质」菜单中直接进入。静止时逐步累积采样，切换角度、缩放或自动旋转时显示实时预览。需要完整光追图时，请等到显示「光追完成」再保存。更高的采样数需要更多渲染时间。
+
+光追使用 WebGL 2 着色器和 [three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) 构建的空间索引。主光线与当前整车的三角面及地面相交，阴影射线检测面积光源的遮挡，反射射线计算一次粗糙镜面反射。环境光来自程序化摄影棚。设备需要支持 4096 像素纹理，具体速度取决于显卡和分辨率。配车室和动态风洞保留实时渲染。
+
 ## 风洞测试与画质
 
-从首页点[风洞测试](https://micro-xbox.github.io/bicycle-showroom/exhibits/speedmax/?v=6&wind=1#frame=speedmax)，或配完车后切到顶部的「风洞测试」。风速范围为 0–100 km/h，偏航角为 ±30°。正侧、斜侧、迎风和俯视可随时切换。点击暂停可定格流线，风速调至零时气流停止。系统开启「减少动态效果」时默认暂停。
+从首页点[风洞测试](https://micro-xbox.github.io/bicycle-showroom/exhibits/speedmax/?v=7&wind=1#frame=speedmax)，或配完车后切到顶部的「风洞测试」。风速范围为 0–100 km/h，偏航角为 ±30°。正侧、斜侧、迎风和俯视可随时切换。点击暂停可定格流线，风速调至零时气流停止。系统开启「减少动态效果」时默认暂停。
 
 「记录面积基准」保存当前的整车迎风投影面积。保持相同偏航角，换车架或返回配车室调整轮组，再查看面积变化。分享链接包含配车和风洞参数，基准只在本次页面中保留。
 
@@ -37,13 +47,13 @@
 - 动压 q = ½ρv²，ρ 取 1.225 kg/m³，v 为相对风速（m/s）。沿来风方向的阻力 F = q × Cd × 投影面积，气流功率 P = Fv。Cd 为手动假设值，默认 1.00。气流功率不代表骑行功率。
 - 彩色流线根据车架和轮组几何进行示意，速度按比例缩放。此功能未进行 CFD 求解或实测，不能用来判断真实车型的气动性能。
 
-顶部「画质」适用于配车室和风洞，选择会保留在当前浏览器。
+顶部「画质」适用于所有模式，选择会保留在当前浏览器。
 
-| 画质 | 渲染效果 |
-| --- | --- |
-| 高 | 抗锯齿、实时阴影、环境光 |
-| 更高（默认） | 提升采样和阴影精度，增加柔和的地面倒影 |
-| 最高 | 提高流线密度与细节，用镜像相机、视角相关反射和随距离变化的模糊模拟光线追踪效果 |
+| 画质 | 实时预览 | 开启光追后的每像素采样数 |
+| --- | --- | --- |
+| 高 | 抗锯齿、实时阴影、环境光 | 8 |
+| 更高（默认） | 提高采样和阴影精度，增加柔和的地面倒影 | 16 |
+| 最高 | 更密的流线、高清平面反射和随距离变化的模糊 | 32 |
 
 拖动视角时暂时降低渲染负载，松手后恢复所选画质。设备性能和缓冲区尺寸会限制实际分辨率。
 
@@ -73,4 +83,4 @@ npm test
 
 构建脚本从当前 `exhibits/speedmax/index.html` 读取原始 GLB，并嵌入预览图片和 Three.js。请保留该文件。发布前同时提交生成的 `gallery.js`、离线查看器和对应的预览图。GitHub Pages 使用 main 分支根目录。
 
-测试包括真实 GLB 上的车架、传动、制动、轮组和轮胎切换，106 档框高，联名材质恢复，颜色和分享链接的编码，投影面积、动压与阻力估算，以及流线几何与画质切换。第三方许可随查看器保留。
+测试包括真实 GLB 上的车架、传动、制动、轮组和轮胎切换，106 档框高，联名材质恢复，颜色和分享链接的编码，投影面积、动压与阻力估算，流线几何与画质切换，透视取景与光追材质数据。第三方许可随查看器保留。

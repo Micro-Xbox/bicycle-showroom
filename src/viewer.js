@@ -1,3 +1,4 @@
+import {createShowcase,directView} from './showcase.js';
 import {createLab} from './lab.js';
 import {createTunnel} from './compositor.js';
 import {createFloor} from './floor.js';
@@ -21,7 +22,10 @@ const tabs=Array.from(document.querySelectorAll('nav button'));
 const active=(el,state)=>el.setAttribute('aria-pressed',state?'true':'false');
 const pi=Math.PI;
 const connect=setup();
-if(new URLSearchParams(location.search).get('wind')==='1'){
+if(directView){
+ document.body.classList.add('showcase');
+ loader.textContent='加载整车…';
+}else if(new URLSearchParams(location.search).get('wind')==='1'){
  document.body.classList.add('tunnel');
  loader.textContent='加载 3D 风洞…';
 }
@@ -34,15 +38,16 @@ async function main(){
  // buffer by both device limits and a pixel budget for high-DPI phones.
  canvas.style.width=canvas.style.height='100%';
  const gl=renderer.getContext(),maxEdge=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
- let fast=false,settle,lab,state,frontRadius,rearRadius;
+ let fast=false,settle,lab,view,state,frontRadius,rearRadius;
  function sample(){
    const w=stage.clientWidth,h=stage.clientHeight;
    if(!w||!h)return;
-   const q=lab.quality,wind=lab.active;
+   const q=lab.quality,wind=lab.active&&!view.active;
    const still=Math.min([2,3.5,4][q],Math.max([1.35,2,2.65][q],devicePixelRatio*[1,1.4,1.65][q]));
    const target=fast?Math.min(wind?1.25:1.6,devicePixelRatio):still;
    const budget=1e6*(wind?(fast?.85:[1.05,1.65,2.45][q]):(fast?2.2:[2.8,5.6,7.4][q]));
-   const ratio=Math.min(target,Math.sqrt(budget/(w*h)),maxEdge/Math.max(w,h));
+   const pixels=view.active&&view.ray?Math.min(budget,2.8e6):budget;
+   const ratio=Math.min(target,Math.sqrt(pixels/(w*h)),maxEdge/Math.max(w,h));
    if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
      renderer.setDrawingBufferSize(w,h,ratio);
  }
@@ -154,16 +159,25 @@ async function main(){
   return [half,.55,0,az,el,w,h];
  }
  function point(i){
+  if(view.active&&i<3)return view.fit(i);
   const [x,y,z,az,el,w,h]=i>=10?windCamera(i-10):presets[i];
   const H=stage.clientHeight,W=stage.clientWidth;
+  if(i<3&&!bare){
+    // Fit the configured silhouette between the actual overlay controls.
+    const tools=$('.upper');
+    const above=Math.min(.27,(tools.offsetTop+tools.offsetHeight+4)/H);
+    const below=Math.min(.39,(H-$('#palette').offsetTop+3)/H);
+    return view.fit(i,{left:.033,right:.033,top:above,bottom:below});
+  }
   const near=[3,4,6,7,8,9].includes(i);
+  if(view.active&&near)view.fit(1);
   const top=near?14:Math.min(92,H*.18);
   const bottom=i>=10?Math.min(84,H*.2):Math.min(116,H*.24);
-  const view=Math.max(w*H/(W*.97),h*H/(H-top-bottom));
-  const distance=view/(2*Math.tan(camera.fov*pi/360));
+  const span=Math.max(w*H/(W*.97),h*H/(H-top-bottom));
+  const distance=span/(2*Math.tan(camera.fov*pi/360));
   const a=az*pi/180,b=el*pi/180;
   const up=new T.Vector3(-Math.sin(a)*Math.sin(b),Math.cos(b),-Math.cos(a)*Math.sin(b));
-  const t=new T.Vector3(x,y,z).addScaledVector(up,(top-bottom)*view/(2*H));
+  const t=new T.Vector3(x,y,z).addScaledVector(up,(top-bottom)*span/(2*H));
   return {t,d:distance,a,b};
  }
  function draw(){
@@ -198,17 +212,29 @@ async function main(){
    renderer.shadowMap.needsUpdate=true;
    shadowDirty=false;
   }
-  floor.prepare(camera,{quality:lab.quality,tunnel:lab.active,fast,bare});
-  if(lab.active)tunnel.capture(scene,camera,fast);
+  const wind=lab.active&&!view.active;
+  const moving=fast||view.spin;
+  floor.prepare(camera,{quality:lab.quality,tunnel:wind,fast:moving||view.ray,bare});
+  if(wind)tunnel.capture(scene,camera,moving);
   else renderer.render(scene,camera);
+  if(view.active)view.paint(moving,{quality:lab.quality,paint:state.paint,ink:[...logos][0].color});
  }
- function queue(){if(!pending){pending=true;requestAnimationFrame(draw)}}
+ function queue(){
+   if(!pending){
+     view?.cancel();
+     pending=true;
+     requestAnimationFrame(draw);
+   }
+ }
  function jump(i,animate=true){
   focus=i;lab.view(i-10);
+  if(view.active)view.selected(i);
   const tab=i===9||i===5?-1:i===8?6:i>5?i-1:i;
   tabs.forEach((el,j)=>active(el,j===tab));
   $('#studio').classList.toggle('closeup',[3,4,6,7,8,9].includes(i));
   const v=camera.position.clone().sub(controls.target);
+  camera.aspect=stage.clientWidth/stage.clientHeight;
+  camera.near=.008;
   const to=point(i);
   controls.maxDistance=Math.max(15,to.d*2);
   if(!animate||matchMedia('(prefers-reduced-motion:reduce)').matches){
@@ -227,7 +253,7 @@ async function main(){
    });
  }
  controls.addEventListener('change',queue);
- controls.addEventListener('start',()=>{interactive();motion=null;lab.view(-1);tabs.forEach(b=>active(b,false))});
+ controls.addEventListener('start',()=>{if(view.active)view.manual();interactive();motion=null;lab.view(-1);tabs.forEach(b=>active(b,false))});
  function isolate(on){
   if(on!==bare)shadowDirty=true;
   bare=on;active(frame,bare);frames.display(bare);
@@ -284,9 +310,12 @@ async function main(){
    });
    logos.forEach(m=>m.color.setHex(ink??(lightLogo(color)?0xe4e6e8:0x15131a)));
   }
+  if(view&&view.active)view.invalidate();
   if(changed&&lab){
     lab.bike(lookup('frame',s.frame));
-    if(lab.active){
+    view.setBike(lookup('frame',s.frame));
+    if(view.active)jump(1,false);
+    else if(lab.active){
       rebuildFlow();
       if(s.frame!==prev.frame)jump(focus,false);
     }
@@ -303,7 +332,7 @@ async function main(){
    });
  }
  function requestWind(){
-   if(windRAF==null&&lab.active&&!document.hidden)windRAF=requestAnimationFrame(tick);
+   if(windRAF==null&&lab.active&&!view.active&&!document.hidden)windRAF=requestAnimationFrame(tick);
  }
  function tick(now){
    windRAF=null;
@@ -350,7 +379,7 @@ async function main(){
  }
  function onQuality(){
    shadowDirty=true;
-   if(lab.active)rebuildFlow();
+   if(lab.active&&!view.active)rebuildFlow();
    queue();
  }
  document.addEventListener('visibilitychange',()=>{
@@ -358,7 +387,51 @@ async function main(){
  });
  if(document.fullscreenEnabled)$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
  else $('#full').style.display='none';
- canvas.addEventListener('dblclick',()=>jump(focus));
+ canvas.addEventListener('dblclick',()=>view.active?$('#fit').click():jump(focus));
+ let backView=0,backBare=false;
+ function switchView(on){
+   clearTimeout(settle);fast=false;motion=null;
+   document.body.classList.toggle('tunnel',lab.active&&!on);
+   lighting(lab.active&&!on);
+   if(on){
+     if(lab.active){stopWind();tunnel.release()}
+     backView=focus;backBare=bare;
+     isolate(false);
+     jump(1,false);
+   }else{
+     isolate(backBare);
+     jump(backView,false);
+     if(lab.active)onWind(true);
+   }
+ }
+ function background(dark){
+   lighting(false);
+   if(dark){
+     rim.intensity=3.8;rim.color.setHex(0xc5e2ff);
+     fill.color.setHex(0xaed3ff);
+   }
+ }
+ function save(hasRay){
+   if(!hasRay)renderer.render(scene,camera);
+   const anchor=document.createElement('a');
+   anchor.download='Canyon-'+state.frame+(hasRay?'-RT':'')+'.png';
+   // The real-time studio uses a transparent canvas over CSS. Include the
+   // studio backdrop in exports, with no UI or sampling badges.
+   const out=document.createElement('canvas');
+   out.width=canvas.width;out.height=canvas.height;
+   const g=out.getContext('2d');
+   const ramp=g.createLinearGradient(0,0,0,out.height);
+   ramp.addColorStop(0,view.dark?'#141a22':'#e2e6ec');
+   ramp.addColorStop(.7,view.dark?'#42515f':'#fafbfc');
+   ramp.addColorStop(1,view.dark?'#202932':'#e2e6ec');
+   g.fillStyle=ramp;g.fillRect(0,0,out.width,out.height);
+   g.drawImage(canvas,0,0);
+   out.toBlob(blob=>{
+     if(!blob)return;
+     const url=URL.createObjectURL(blob);
+     anchor.href=url;anchor.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   });
+ }
  let width=stage.clientWidth,height=stage.clientHeight;
  new ResizeObserver(()=>{
   const w=stage.clientWidth,h=stage.clientHeight;
@@ -367,18 +440,23 @@ async function main(){
   camera.aspect=w/h;camera.updateProjectionMatrix();jump(focus,false);
  }).observe(stage);
  const builder=connect({apply,focus:i=>{
-   if(lab.active)return;
+   if(lab.active||view.active)return;
    if(i===5||i===9)jump(i);else show(i);
  }});
  lab=createLab({model,builder,onSwitch,onWind,onPlayback,onQuality,onView:i=>jump(10+i)});
- lab.bike(lookup('frame',state.frame));
+ view=createShowcase({renderer,model,camera,controls,switchView,preset:jump,background,save,
+   refresh(){motion=null;queue()}
+ });
+ const bike=lookup('frame',state.frame);
+ lab.bike(bike);view.setBike(bike);
  lab.start();
- if(!lab.active)jump(0,false);
+ view.start();
+ if(!lab.active&&!view.active)jump(0,false);
  requestAnimationFrame(()=>{loader.hidden=true;window.modelLoaded=true});
 }
 main().catch(err=>{
  console.error(err);
- document.body.classList.remove('tunnel');
+ document.body.classList.remove('tunnel','showcase');
  $('#studio').classList.add('static');
  const image=new Image();
  image.id='fallback';

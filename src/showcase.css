@@ -1,0 +1,114 @@
+#show{display:flex;align-items:center;justify-content:center;width:auto;padding:0 14px 0 11px;border-radius:28px;gap:6px;background:#16181c;color:white;font-size:13px;font-weight:bold}
+.tunnel #show{color:var(--cyan)}
+#directTrace{color:#045b82;border-top:1px solid var(--line);font-weight:600}
+.tunnel #directTrace{color:var(--cyan)}
+#directTrace span{float:right}
+body:not(.showcase) #exhibit,body.showcase :is(header,#builder,#windPanel,#palette,#windHUD,.upper,nav,#directTrace){display:none}
+body.showcase main{height:100vh;height:100dvh;display:block}
+body.showcase #studio{width:100%;height:100%;color:#14171d;background:radial-gradient(ellipse at 49% 62%,#fafbfc,#e2e6ec 95%);color-scheme:light;--line:#1826321a;--glass:#fffffff0;--sub:#535e6b;--button:#191e25;--tint:white}
+body.showcase.lowKey #studio{background:radial-gradient(ellipse at 55% 45%,#42515f,#141a22 95%);color:#f7f9fb;color-scheme:dark;--line:#daeaff24;--glass:#17202cee;--sub:#c1d0df;--button:#d7f8ff;--tint:#071f29}
+#exhibit{position:absolute;inset:0;pointer-events:none;--edge:clamp(14px,1.45vw,26px);font-size:13px}
+#exhibit button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:37px;height:37px;border-radius:28px}
+#exhibit .glass{pointer-events:auto;background:var(--glass);border:1px solid var(--line);border-radius:32px;box-shadow:0 3px 21px #1024370a;backdrop-filter:blur(14px)}
+#showTop,#showBottom,#anglesShow,#showSettings,#lensTools{display:flex;align-items:center;gap:8px}
+#showTop{position:absolute;left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));top:max(var(--edge),env(safe-area-inset-top));z-index:2}
+#showTop button.glass,#exhibit #clean{height:42px;min-width:42px}
+#showTop #leaveShow{padding:0 15px 0 9px;font-weight:600}
+#bikeName{font-size:clamp(14px,1.45vw,22px);font-weight:900;font-style:italic;letter-spacing:-.04em;margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+#showSettings{margin-left:auto;gap:0;padding:3px;position:relative}
+#showSettings #ray{padding:0 11px;font-weight:600}
+#ray i{width:23px;height:14px;border-radius:18px;background:#939eaa;display:flex;align-items:center;padding:2px;margin-left:1px}
+#ray i:after{content:"";display:block;background:white;width:10px;height:10px;border-radius:50%}
+#ray[aria-pressed=true] i{justify-content:flex-end;background:#02b796}
+#showSettings #quality{padding:0 13px;display:flex;gap:5px;color:inherit}
+#showSettings #quality svg{display:none}
+#showSettings #quality b{color:inherit}
+#showSettings #levels{background:var(--glass);right:-6px;top:47px}
+#showSettings #levels button{display:block;height:auto;border-radius:12px;text-align:left;color:inherit;background:transparent}
+#showSettings #levels small{color:var(--sub)}
+#showSettings #levels [aria-pressed=true]{background:#678eaa24}
+#showSettings #levels [aria-pressed=true]:after{color:inherit}
+#showTop #traceStatus{margin-left:auto;white-space:nowrap;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;text-align:right;background:var(--glass);padding:8px 12px;border-radius:18px}
+#traceStatus:not([hidden])+#showSettings{margin-left:0}
+#showTop>*:not(#bikeName){flex-shrink:0}
+#showTop #bikeName{min-width:0}
+#traceStatus div{margin-top:6px;height:3px;border-radius:3px;background:#8293a544;overflow:hidden}
+#traceStatus i{display:block;background:#00ac91;height:100%;width:0%}
+#showBottom{position:absolute;left:50%;transform:translateX(-50%);bottom:max(var(--edge),env(safe-area-inset-bottom));gap:13px}
+#anglesShow,#lensTools{gap:0;padding:4px}
+#anglesShow button{padding:0 15px}
+#lensTools #fit{min-width:54px;font-weight:bold;font-variant-numeric:tabular-nums}
+#exhibit #turnView{padding:0 9px}
+#exhibit #clean{position:absolute;right:max(var(--edge),env(safe-area-inset-right));bottom:max(var(--edge),env(safe-area-inset-bottom))}
+#exhibit button[aria-pressed=true]:not(#clean){background:var(--button);color:var(--tint)}
+.showcase.clean #exhibit :is(#showTop,#showBottom,#traceStatus,#eyeLine){display:none}
+.showcase.clean #exhibit #clean{opacity:.34}
+@media(hover:hover){
+ #exhibit button:hover{background:#7c92ad25}
+ .showcase.clean #exhibit #clean:hover{opacity:1}
+ #show:hover{background:#363f4d}
+}
+@media(orientation:landscape){#exhibit #turnView{display:none}}
+@media(orientation:portrait){
+ .showcase.turned #stage{inset:auto;top:50%;left:50%;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(-90deg)}
+}
+@media(max-width:720px){
+ #exhibit{--edge:11px;font-size:12px}
+ #showTop{gap:5px}
+ #showTop #leaveShow{padding:0 9px 0 4px;gap:0}
+ #bikeName{display:none}
+ #exhibit #showSettings #ray{padding:0 8px}
+ #showSettings #ray svg,#showSettings #quality span{display:none}
+ #showSettings #quality{padding:0 8px}
+ #showSettings #quality svg{display:block}
+ #showTop button.glass,#exhibit #clean{height:38px;min-width:38px}
+ #anglesShow button{padding:0 10px}
+ #showBottom{gap:6px}
+ #showSettings{padding:2px}
+ #exhibit button{height:34px;min-width:34px}
+ #show{padding:0 9px;gap:4px;font-size:12px}
+ .tools{flex-shrink:0}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #showBottom{flex-direction:column;gap:7px}
+ #showBottom #anglesShow button{padding:0 12px}
+ #exhibit #clean{bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 51px)}
+}
+@media(max-width:360px){
+ #exhibit{--edge:7px}
+ #exhibit #showSettings #quality svg,#show svg{display:none}
+ #exhibit #turnView{padding:0 6px}
+ #showBottom #anglesShow button{padding:0 8px}
+ #showSettings #levels{right:-52px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #exhibit{--edge:7px}
+ #exhibit button{height:30px;min-width:30px;font-size:12px}
+ #exhibit #clean,#showTop button.glass{height:35px;min-width:35px}
+ #anglesShow button{padding:0 8px}
+ #showSettings #quality{padding:0 7px}
+ #showSettings #levels{top:40px}
+ #anglesShow,#lensTools{padding:3px}
+ #showBottom{gap:5px}
+}
+@media(max-width:520px) and (orientation:landscape){
+ #exhibit #showBottom{gap:2px;left:5px;transform:none}
+ #exhibit #anglesShow button{padding:0 5px;min-width:30px;font-size:11px}
+ #exhibit #lensTools #fit{min-width:40px}
+}
+
+@media(max-width:600px){
+ #showTop #traceStatus{position:absolute;top:calc(100% + 6px);right:0;padding:6px 9px;font-size:11px;display:flex;align-items:center;gap:8px}
+ #showTop #traceStatus div{width:47px;margin:0}
+ #traceStatus:not([hidden])+#showSettings{margin-left:auto}
+}
+@media(max-width:360px) and (orientation:portrait){
+ #exhibit #clean{bottom:calc(max(var(--edge),env(safe-area-inset-bottom)) + 102px)}
+}
+#showSettings #levels #directTrace{display:none}
+#showSettings #levels [aria-pressed=true] small{color:inherit}
+@media(min-width:720px) and (max-width:920px) and (orientation:landscape) and (min-height:571px){
+ body:not(.closed,.showcase) main{grid-template-columns:minmax(0,1fr) 322px;grid-template-rows:1fr}
+ aside{border-top:0;border-left:1px solid var(--line)}
+ #studio nav button{padding:8px 9px}
+}

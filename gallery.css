@@ -46,8 +46,10 @@ figcaption strong svg{width:clamp(90px,11vw,150px);display:block;fill:currentCol
 figure a{display:block}
 #bike{display:block;width:auto;max-width:100%;height:auto;max-height:clamp(420px,64svh,880px);margin:auto;mask-image:linear-gradient(90deg,transparent,black 7%,black 93%,transparent)}
 figcaption,.step{position:absolute;left:24px;right:24px;pointer-events:none}
-figcaption{top:22px}
-figcaption strong{color:white;font-weight:900;letter-spacing:.12em;font-style:italic}
+figcaption{top:22px;gap:12px}
+#view{display:flex;align-items:center;justify-content:center;height:44px;gap:8px;padding:0 17px;border-radius:30px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--ink);color:white;pointer-events:auto}
+#view:hover{background:#bb380e}
+figcaption strong{margin-right:auto;color:white;font-weight:900;letter-spacing:.12em;font-style:italic}
 #angles{padding:4px;background:#f7f7f4e6;border-radius:30px;pointer-events:auto}
 #angles button{padding:8px 17px;font-size:14px;border-radius:30px}
 #angles button[aria-pressed=true],.step button:hover,#resume{background:var(--ink);color:white}
@@ -93,6 +95,11 @@ dialog::backdrop{background:#14161688}
  .groups button{font-size:14px;gap:6px}
  .step{left:14px;right:14px}
 }
+@media(min-width:761px) and (max-width:1000px),(min-width:761px) and (max-height:780px){
+ figcaption{top:10px;left:14px;right:14px}
+ #view{height:38px;padding:0 13px}
+ #angles button{padding:5px 13px}
+}
 @media(max-width:760px){
  header{height:60px}header span{display:none}.brand{font-size:18px;gap:8px}
  .groups button{padding:13px 0 10px;flex-direction:column;gap:5px}
@@ -110,14 +117,18 @@ dialog::backdrop{background:#14161688}
  #browse{grid-area:2/1;place-self:start end;z-index:1;margin-top:13px;height:36px;padding:0 13px;font-size:13px;gap:6px}
  #browse svg{width:16px}
  figure{order:1;padding-top:52px;border-radius:12px;background:#83868e}
- #bike{width:100%;max-height:none;mask-image:none}
- figcaption{top:10px;left:13px;right:12px;font-size:13px}
+ figure>a{overflow:hidden}
+ #bike{width:100%;max-height:none;mask-image:none;transform:scale(1.06)}
+ #bike.roomy{transform:scale(1.2)}
+ figcaption{top:10px;left:102px;right:12px;gap:8px;font-size:13px;min-height:36px}
+ #view{height:36px;font-size:13px;padding:0 12px;gap:5px}
+ #view svg{width:16px}
+ #angles{padding:3px}
  #angles button{font-size:13px;padding:6px 12px}
- .step{left:auto;right:12px;top:10px;transform:none;gap:8px}
+ .step{left:12px;right:auto;top:10px;transform:none;gap:8px}
  .step button{width:36px;height:36px;background:#f7f7f4e6}
  .step svg{width:18px}
- figure:has(#angles:not([hidden])) figcaption strong{visibility:hidden}
- figure:has(#angles:not([hidden])) .step{left:12px;right:auto}
+ figure:has(#angles:not([hidden])) figcaption strong{display:none}
  .entries{order:2;margin-top:14px;display:grid;grid-template-columns:1fr 1.2fr}
  .entries a{padding:0 6px;justify-content:center}
  .presets{order:3;gap:7px;margin-top:21px}
@@ -132,4 +143,10 @@ dialog::backdrop{background:#14161688}
  #results{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  #results strong,#results span{margin:9px 8px 0;font-size:14px}
  #results span{font-size:11px;margin-top:5px}
+}
+@media(max-width:365px){
+ .step{left:8px;gap:5px}
+ figcaption{left:91px;right:8px;gap:5px}
+ #angles button{padding-inline:8px}
+ #view{padding-inline:8px}
 }

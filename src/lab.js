@@ -34,7 +34,7 @@ function plot({mask,width,height}){
 
 export function createLab({model,builder,onQuality,onSwitch,onWind,onPlayback,onView}){
   const params=new URLSearchParams(location.search);
-  const levels=Array.from($('#levels').children),views=Array.from($('#windViews').children);
+  const levels=Array.from(document.querySelectorAll('#levels button:not(#directTrace)')),views=Array.from($('#windViews').children);
   let bike,area,baseline,timer;
   const lab={
     active:false,quality:1,
