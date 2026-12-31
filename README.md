@@ -27,6 +27,26 @@
 | [Grail CFR × Valtteri Bottas](https://micro-xbox.github.io/bicycle-showroom/#vb77) | [VB 77 镜面方格](https://media-centre.canyon.com/en-INT/252479-canyon-and-valtteri-bottas-partner-up-to-bring-disco-vibes-to-the-limited-edition-grail-cfr-vb-77/) |
 | [Grail CFR × DT Swiss](https://micro-xbox.github.io/bicycle-showroom/#dtswiss) | [All-Terrain Racing 车队图案](https://media-centre.canyon.com/en-INT/260021-new-canyon-x-dt-swiss-all-terrain-racing-team-launched/) |
 
+## 风洞测试与画质
+
+从首页点[风洞测试](https://micro-xbox.github.io/bicycle-showroom/exhibits/speedmax/?v=6&wind=1#frame=speedmax)，或配完车后切到顶部的「风洞测试」。风速范围为 0–100 km/h，偏航角为 ±30°。正侧、斜侧、迎风和俯视可随时切换。点击暂停可定格流线，风速调至零时气流停止。系统开启「减少动态效果」时默认暂停。
+
+「记录面积基准」保存当前的整车迎风投影面积。保持相同偏航角，换车架或返回配车室调整轮组，再查看面积变化。分享链接包含配车和风洞参数，基准只在本次页面中保留。
+
+- 投影面积来自当前可见车模沿来风方向的正交投影，重叠区域只计一次。结果不含骑手，与画质和观察视角无关。
+- 动压 q = ½ρv²，ρ 取 1.225 kg/m³，v 为相对风速（m/s）。沿来风方向的阻力 F = q × Cd × 投影面积，气流功率 P = Fv。Cd 为手动假设值，默认 1.00。气流功率不代表骑行功率。
+- 彩色流线根据车架和轮组几何进行示意，速度按比例缩放。此功能未进行 CFD 求解或实测，不能用来判断真实车型的气动性能。
+
+顶部「画质」适用于配车室和风洞，选择会保留在当前浏览器。
+
+| 画质 | 渲染效果 |
+| --- | --- |
+| 高 | 抗锯齿、实时阴影、环境光 |
+| 更高（默认） | 提升采样和阴影精度，增加柔和的地面倒影 |
+| 最高 | 提高流线密度与细节，用镜像相机、视角相关反射和随距离变化的模糊模拟光线追踪效果 |
+
+拖动视角时暂时降低渲染负载，松手后恢复所选画质。设备性能和缓冲区尺寸会限制实际分辨率。
+
 ## 配车
 
 - **车架**按官网几何参数建模。换车时会保留套件、刹车、轮组和轮胎。点「恢复展示搭配」仅重置当前车型。
@@ -53,4 +73,4 @@ npm test
 
 构建脚本从当前 `exhibits/speedmax/index.html` 读取原始 GLB，并嵌入预览图片和 Three.js。请保留该文件。发布前同时提交生成的 `gallery.js`、离线查看器和对应的预览图。GitHub Pages 使用 main 分支根目录。
 
-测试包括真实 GLB 上的车架、传动、制动、轮组和轮胎切换，106 档框高，联名材质恢复，颜色和分享链接的编码。第三方许可随查看器保留。
+测试包括真实 GLB 上的车架、传动、制动、轮组和轮胎切换，106 档框高，联名材质恢复，颜色和分享链接的编码，投影面积、动压与阻力估算，以及流线几何与画质切换。第三方许可随查看器保留。

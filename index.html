@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>自行车展厅 · Bicycle Showroom</title>
-<meta name="description" content="浏览 Canyon 铁三、公路、砾石、山地和城市车架，进入 3D 配车室用光谱自选涂装，调节前后轮框高，搭配 Shimano 与 SRAM 套件。">
-<link rel="stylesheet" href="gallery.css?v=5">
-<script defer src="gallery.js?v=5"></script>
+<meta name="description" content="浏览 Canyon 铁三、公路、砾石、山地和城市车架，进入 3D 配车室用光谱自选涂装，调节前后轮框高，搭配 Shimano 与 SRAM 套件，或进入风洞查看气流演示。">
+<link rel="stylesheet" href="gallery.css?v=6">
+<script defer src="gallery.js?v=6"></script>
 </head>
 <body>
 <header>
@@ -24,10 +24,15 @@
     <button id="browse" aria-haspopup="dialog" aria-controls="catalog">
       <svg viewBox="0 0 24 24" width="19" height="19" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>选车架
     </button>
-    <a class="cta" href="exhibits/speedmax/?v=5#frame=speedmax">进入 3D 配车 <b>↗</b></a>
+    <div class="entries">
+      <a id="wind" href="exhibits/speedmax/?v=6&amp;wind=1#frame=speedmax">
+        <svg viewBox="0 0 24 24" width="21" height="21" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 8h9a2.5 2.5 0 1 0-2.5-2.5M1.5 12H19a3 3 0 1 0-3-3M4 16h9a2.5 2.5 0 1 1-2.5 2.5"/></svg>风洞测试
+      </a>
+      <a class="cta" href="exhibits/speedmax/?v=6#frame=speedmax">进入 3D 配车 <b>↗</b></a>
+    </div>
   </div>
   <figure>
-    <a href="exhibits/speedmax/?v=5#frame=speedmax"><img id="bike" width="2160" height="1412" src="assets/speedmax.jpg" alt="Canyon Speedmax CFR，点击进入 3D 配车室"></a>
+    <a href="exhibits/speedmax/?v=6#frame=speedmax"><img id="bike" width="2160" height="1412" src="assets/speedmax.jpg" alt="Canyon Speedmax CFR，点击进入 3D 配车室"></a>
     <figcaption>
       <strong>CANYON</strong>
       <div id="angles"><button aria-pressed="true">斜侧</button><button aria-pressed="false">正侧</button></div>
@@ -39,10 +44,10 @@
   </figure>
   <div class="presets">
     <strong>试配方案</strong>
-    <a href="exhibits/speedmax/?v=5#drive=claris&amp;brake=claris&amp;wheel=low&amp;front=gp&amp;rear=gp&amp;paint=pearl">Claris · 2 × 8 ↗</a>
-    <a href="exhibits/speedmax/?v=5#drive=105&amp;brake=105&amp;wheel=mid&amp;front=corsa&amp;rear=corsa&amp;paint=blue">105 Di2 · 2 × 12 ↗</a>
-    <a href="exhibits/speedmax/?v=5#drive=red&amp;brake=red&amp;wheel=mixed&amp;front=pzero&amp;rear=pzero&amp;paint=black">SRAM RED AXS · 2 × 12 ↗</a>
-    <a id="resume" href="exhibits/speedmax/?v=5" hidden>继续上次配车 ↗</a>
+    <a href="exhibits/speedmax/?v=6#drive=claris&amp;brake=claris&amp;wheel=low&amp;front=gp&amp;rear=gp&amp;paint=pearl">Claris · 2 × 8 ↗</a>
+    <a href="exhibits/speedmax/?v=6#drive=105&amp;brake=105&amp;wheel=mid&amp;front=corsa&amp;rear=corsa&amp;paint=blue">105 Di2 · 2 × 12 ↗</a>
+    <a href="exhibits/speedmax/?v=6#drive=red&amp;brake=red&amp;wheel=mixed&amp;front=pzero&amp;rear=pzero&amp;paint=black">SRAM RED AXS · 2 × 12 ↗</a>
+    <a id="resume" href="exhibits/speedmax/?v=6" hidden>继续上次配车 ↗</a>
   </div>
   <section>
     <div>
@@ -58,7 +63,7 @@
     </dl>
   </section>
 </main>
-<footer>独立三维建模作品，部分尺寸依据照片估算。试配仅供外观参考。<a href="exhibits/speedmax/index.html?v=5" download="Canyon-3D.html">下载离线配车室 ↓</a></footer>
+<footer>独立三维建模作品，部分尺寸依据照片估算。试配仅供外观参考。<a href="exhibits/speedmax/index.html?v=6" download="Canyon-3D.html">下载离线配车室 ↓</a></footer>
 <dialog id="catalog" aria-labelledby="catalogTitle">
   <div class="bar">
     <h2 id="catalogTitle">选择车架</h2>

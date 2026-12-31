@@ -6,17 +6,30 @@
 <style>__STYLE__</style></head>
 <body>
 <header>
-<a id="home" href="../../" aria-label="返回自行车展厅"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>自行车展厅</a>
+<a id="home" href="../../?v=6" aria-label="返回自行车展厅"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg><span>自行车展厅</span></a>
 <span class="eyebrow">CANYON　/　SPEEDMAX CFR</span>
-<button id="share"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M5 12v8h14v-8"/></svg>分享配置</button>
-<button id="toggle" aria-expanded="true" aria-controls="builder"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>收起配车</span></button>
+<div id="modes" role="group" aria-label="展厅模式">
+<button id="buildMode" aria-pressed="true">配车室</button>
+<button id="windMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M5 16h9a3 3 0 1 1-3 3"/></svg>风洞测试</button>
+</div>
+<div id="qualityBox">
+<button id="quality" aria-controls="levels" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>画质</span><b>更高</b><i></i></button>
+<div id="levels" role="group" aria-label="画质设置" hidden>
+<button><b>高</b><small>多重采样 · 实时阴影</small></button>
+<button><b>更高</b><small>精细阴影 · 柔光倒影</small></button>
+<button><b>最高</b><small>伪光线追踪 · 高清倒影</small></button>
+</div>
+</div>
+<button id="share" aria-label="分享配置"><svg viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M5 12v8h14v-8"/></svg><span>分享配置</span></button>
+<button id="toggle" aria-label="收起配车" aria-expanded="true" aria-controls="builder"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>收起配车</span></button>
 </header>
 <main>
 <section id="studio" aria-label="三维模型">
 <div id="stage"></div>
 <div id="load" role="status">加载 3D 车模…</div>
 <div class="upper">
-<div class="title"><h1>SPEEDMAX <em>CFR</em></h1><div id="description"></div></div>
+<div class="title"><h1>SPEEDMAX <em>CFR</em></h1><div id="description"></div>
+<div id="windReadout"><i></i><span id="motionState"></span><b id="conditions"></b></div></div>
 <div class="tools">
 <button id="frame" title="仅看车架" aria-label="仅看车架" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16l7-9 3 11zm7-9 9-1-6 12m6-12 4 10M7 4h3M8.1 4 9 7m7-4h4m-3 0 1 3"/></svg></button>
 <button id="reset" title="复位视角" aria-label="复位视角"><svg viewBox="0 0 24 24"><path d="M3.6 11a8.5 8.5 0 1 1 2.3 7M3 5v6h6"/></svg></button>
@@ -25,6 +38,12 @@
 </div>
 <div id="palette" aria-label="车架涂装"></div>
 <nav aria-label="模型视角"><button>斜侧</button><button>正侧</button><button>背面</button><button>休息把</button><button>传动</button><button>刹车</button><button>轮胎</button></nav>
+<div id="windHUD">
+<button id="play" aria-label="暂停气流"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<div id="windViews" role="group" aria-label="风洞视角">
+<button>正侧</button><button>斜侧</button><button>迎风</button><button>俯视</button>
+</div>
+</div>
 </section>
 <aside id="builder">
 <div class="bar"><h2>自定义配车</h2><button id="defaults">恢复展示搭配</button></div>
@@ -34,6 +53,42 @@
 </div>
 <div class="foot"><div><strong id="selection"></strong><small id="saved">保存在本机</small></div><button id="details">配置清单 <span>↗</span></button></div>
 </aside>
+<aside id="windPanel" aria-label="风洞参数">
+<div class="bar"><h2>风洞测试</h2><button id="resetWind">重置参数</button></div>
+<div class="windContent">
+<label id="testBike">车架<select id="airframe" aria-label="测试车架，保留当前配件"></select></label>
+<div class="control">
+<label for="speed">风速 <output for="speed"></output></label>
+<input type="range" id="speed" min="0" max="100" value="45">
+<div class="ticks"><span>0</span><span>50</span><span>100 km/h</span></div>
+</div>
+<div class="control">
+<label for="yaw">偏航角 <output for="yaw"></output></label>
+<input type="range" id="yaw" min="-30" max="30" value="0">
+<div class="ticks"><span>−30°</span><button id="zeroYaw" title="恢复正迎风">0° 正迎风</button><span>+30°</span></div>
+</div>
+<div class="results">
+<div>迎风投影面积<strong><span id="area">—</span> m²</strong></div>
+<div>动压<strong><span id="pressure">—</span> Pa</strong></div>
+<div>预估风阻<strong><span id="force">—</span> N</strong></div>
+<div>气流功率<strong><span id="power">—</span> W</strong></div>
+<canvas id="silhouette" width="210" height="304" aria-label="整车的迎风投影示意"></canvas>
+</div>
+<div id="comparison"><div id="baseline" hidden></div><button id="record" disabled>记录面积基准</button></div>
+<div class="control compact">
+<label for="cd">假设阻力系数 Cd <output for="cd"></output></label>
+<input type="range" id="cd" min="0.2" max="2" step="0.05" value="1">
+</div>
+<div class="control compact">
+<label for="smoke">气流亮度 <output for="smoke"></output></label>
+<input type="range" id="smoke" min="0" max="100" value="85">
+</div>
+<p class="windNote">仅计算整车，不含骑手。气流为示意，非 CFD 仿真或风洞实测。换车架会保留当前配件。</p>
+<details><summary>估算方法</summary>
+<p>沿来风方向投影车模，重叠部分只计一次。动压 q = ½ρv²，空气密度取 1.225 kg/m³。沿风向的阻力 F = q × Cd × 投影面积，气流功率 P = F × 风速，不代表骑行功率。</p>
+<p>Cd 为手动假设值，不随车型或风向自动变化。流线速度经过缩放，颜色用于突出绕流。</p>
+</details>
+</div></aside>
 </main>
 <dialog id="sheet" aria-labelledby="sheetTitle"><div class="bar"><h2 id="sheetTitle">配置清单</h2><button id="close" aria-label="关闭">×</button></div><dl id="list"></dl>
 <p class="disclaimer">外观试配不代表官方规格。实装前请核对车架、把组、制动和传动系统的兼容性。</p>

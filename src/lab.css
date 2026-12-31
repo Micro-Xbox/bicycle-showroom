@@ -1,0 +1,116 @@
+header{position:relative;z-index:3;gap:clamp(12px,1.6vw,26px)}
+header .eyebrow{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;display:block;min-width:0;max-width:30vw}
+header>*:not(.eyebrow){flex:none}
+#home{gap:0}
+#share{margin-left:0}
+#modes,#modes button,#quality,#windHUD,#windViews,#windReadout{display:flex;align-items:center}
+#modes{margin-left:auto;background:#eef0f2;border-radius:24px;padding:4px;gap:1px}
+#modes button,#quality{height:32px;font-size:13px;gap:6px}
+#modes button{border-radius:22px;padding:0 14px;color:#545860}
+#modes button[aria-pressed=true]{background:white;color:#18191b;box-shadow:0 1px 5px #13161f1c}
+#modes svg,#quality svg{width:17px;height:17px}
+#qualityBox{position:relative}
+#quality i{width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-left:2px}
+#levels{position:absolute;right:-25px;top:calc(100% + 11px);width:224px;background:white;padding:6px;border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 42px #060f2033}
+#levels button{position:relative;text-align:left;width:100%;padding:12px;border-radius:11px}
+#levels [aria-pressed=true],#levels button:hover{background:#f0f2f3}
+#levels [aria-pressed=true]:after{content:"✓";position:absolute;right:12px;top:19px;font-size:17px}
+body:has(.static) #modes,body:has(.static) #qualityBox,body:not(.tunnel) :is(#windPanel,#windHUD,#windReadout),
+.tunnel :is(#palette,#studio nav,#frame,#builder,#description),body.closed #windPanel{display:none}
+body:has(.static) #share{margin-left:auto}
+.tunnel{--cyan:#63e8ff;--muted:#98b0c3;--line:#273849;background:#08121d;color:#f4f9ff;color-scheme:dark}
+.tunnel #studio{background:radial-gradient(ellipse,#203f57,#07111e)}
+.tunnel :is(#modes,#levels,#windViews){background:#112436;border:1px solid var(--line)}
+.tunnel #modes button,.tunnel #windViews button,.tunnel :is(small,.eyebrow,#load){color:var(--muted)}
+.tunnel :is(#modes,#windViews) button[aria-pressed=true],.tunnel #play{background:var(--cyan);color:#05141c}
+.tunnel #levels [aria-pressed=true],.tunnel #levels button:hover,.tunnel #toggle{background:#203549}
+.tunnel .tools button{background:#0e2132ce;border-color:#a3cdeb38;color:#e1f2fd}
+.tunnel #quality b,.tunnel #levels [aria-pressed=true]:after{color:var(--cyan)}
+.tunnel .title{text-shadow:0 2px 12px #030c16,0 0 3px #030c16;position:relative;isolation:isolate}
+.tunnel .title:before{content:"";position:absolute;z-index:-1;inset:-30px -60px -22px -32px;background:radial-gradient(ellipse farthest-side at 35% 41%,#07121edb 46%,transparent)}
+#windReadout{gap:8px;font-size:12px;margin-top:10px;color:var(--cyan)}
+#windReadout i{height:6px;width:6px;background:currentColor;border-radius:50%;box-shadow:0 0 8px currentColor}
+#windReadout.stopped{color:#c0d2db}
+#conditions{color:#e0eff8;font-variant-numeric:tabular-nums;font-weight:500}
+#windHUD{position:absolute;bottom:max(var(--inset),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:12px}
+#play{width:43px;height:43px;border-radius:50%;display:grid;place-items:center}
+#play svg{fill:currentColor;stroke-width:3}
+#windViews{border-radius:40px;padding:4px;gap:2px}
+#windViews button{padding:10px 17px;line-height:17px;font-size:13px;border-radius:30px}
+#windPanel{background:#0c1927;font-variant-numeric:tabular-nums;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#windPanel .bar{padding-bottom:16px}
+#resetWind{color:var(--muted);font-size:13px;padding:6px 0}
+.windContent{padding:0 var(--inset) max(20px,env(safe-area-inset-bottom))}
+#testBike,.control label,.ticks,#comparison{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#testBike{border-radius:10px;background:#15273a;padding:0 11px;font-size:13px;white-space:nowrap;color:var(--muted)}
+#airframe{min-width:0;flex:1;font:bold 14px Arial,sans-serif;background:#15273a;color:#f4faff;padding:12px 0;border:0;text-overflow:ellipsis}
+.control{margin-top:clamp(14px,2.7dvh,28px)}
+.control label{font-weight:600}
+.control output{color:var(--cyan);font-size:17px}
+.control input{margin:3px 0 0;width:100%;height:25px;appearance:none;cursor:pointer;background:linear-gradient(to right,var(--cyan) var(--val),#344a5b var(--val)) center/100% 4px no-repeat;display:block}
+.control input::-webkit-slider-thumb{appearance:none;border-radius:50%;background:#f5ffff;border:3px solid var(--cyan);width:17px;height:17px;box-shadow:0 0 9px #63e8ff40}
+.control input::-moz-range-thumb{border-radius:50%;background:white;border:3px solid var(--cyan);width:12px;height:12px}
+.ticks{font-size:11px;color:var(--muted)}
+.ticks>*{flex:1}.ticks :last-child{text-align:right}.ticks :nth-child(2){text-align:center}
+#zeroYaw{font-size:12px}
+.results{display:grid;grid-template-columns:1fr 1fr 25%;grid-template-rows:1fr 1fr;align-items:center;gap:19px 4px;margin:clamp(16px,3dvh,32px) 0 0;padding:18px 14px;background:linear-gradient(115deg,#152c41,#112437);border:1px solid #254259;border-radius:14px;color:#afd0e1;font-size:12px}
+.results strong{display:block;font-weight:500;margin-top:4px}
+.results strong span{font-size:clamp(19px,1.65vw,26px);letter-spacing:-.03em;font-weight:bold;color:#ecfaff}
+#silhouette{grid-column:3;grid-row:1/3;width:100%;cursor:default;touch-action:auto;background:linear-gradient(#57819e25 1px,transparent 1px),linear-gradient(90deg,#57819e25 1px,transparent 1px);background-size:12px 12px}
+#comparison{font-size:12px;color:var(--muted);margin-top:10px}
+#record{color:var(--cyan);padding:8px 10px;border:1px solid #325469;border-radius:8px;flex:1}
+#record:disabled{opacity:.5}
+#baseline:not([hidden])+#record{flex:none}
+#baseline{line-height:1.55}
+#baseline b{color:#e9faff}
+.compact label,.compact output{font-size:13px}
+.compact{margin-top:15px}
+.windNote,#windPanel details{color:var(--muted);font-size:12px;line-height:1.7}
+.windNote{border-top:1px solid var(--line);padding-top:14px;margin:12px 0 6px}
+#windPanel summary{cursor:pointer;color:#cce0ec}
+.tunnel button:focus-visible,.tunnel a:focus-visible{outline-color:#53bccc}
+@media(max-width:1050px){header .eyebrow{display:none}}
+@media(max-width:800px),(max-height:570px){
+ header{gap:12px}
+ #toggle span,#share span{display:none}
+ #toggle{padding:7px}
+ #windViews button{padding:8px 11px}
+ #play{width:39px;height:39px}
+ #windHUD{gap:8px;bottom:max(10px,env(safe-area-inset-bottom))}
+ .results{padding:12px 9px;gap:10px 4px}
+ .results strong span{font-size:18px}
+}
+@media(max-width:920px),(max-height:720px){
+ #windPanel .bar{padding:10px var(--inset)}
+ .control{margin-top:11px}
+ .results{margin-top:12px;grid-template-columns:1fr 1fr min(24%,74px)}
+ .control input{margin:0}
+ #windReadout{margin-top:6px;font-size:11px}
+}
+@media(max-width:630px){
+ header{padding:0 10px;gap:10px}
+ #home span,#quality svg,#modes svg{display:none}
+ #home:after{content:"展厅";font-size:13px}
+ #share{width:24px;justify-content:center}
+ #modes{padding:3px}
+ #modes button{padding:0 9px;height:29px}
+ #quality{gap:4px}
+ #levels{right:-56px}
+ #windHUD{gap:9px}
+ #windViews button{font-size:12px}
+ #windPanel .bar{padding:9px var(--inset)}
+ .control output{font-size:15px}
+ .compact output{font-size:13px}
+ #airframe{padding:10px 0}
+ .results{gap:7px 4px;grid-template-columns:1fr 1fr 68px}
+}
+@media(max-width:375px){
+ header{padding:0 7px;gap:7px}
+ #modes button{padding:0 6px;font-size:12px}
+ #quality{font-size:12px}
+ #share{width:19px}
+ #toggle{padding:6px}
+}
+@media(max-width:342px){#home:after{display:none}}
+
+#play:disabled{cursor:default;opacity:.5}

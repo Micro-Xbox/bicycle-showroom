@@ -1,3 +1,6 @@
+import {createLab} from './lab.js';
+import {createTunnel} from './compositor.js';
+import {createFloor} from './floor.js';
 import {createFrames} from './frames.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -18,6 +21,10 @@ const tabs=Array.from(document.querySelectorAll('nav button'));
 const active=(el,state)=>el.setAttribute('aria-pressed',state?'true':'false');
 const pi=Math.PI;
 const connect=setup();
+if(new URLSearchParams(location.search).get('wind')==='1'){
+ document.body.classList.add('tunnel');
+ loader.textContent='加载 3D 风洞…';
+}
 async function main(){
  const canvas=document.createElement('canvas');
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
@@ -27,12 +34,14 @@ async function main(){
  // buffer by both device limits and a pixel budget for high-DPI phones.
  canvas.style.width=canvas.style.height='100%';
  const gl=renderer.getContext(),maxEdge=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
- let fast=false,settle;
+ let fast=false,settle,lab,state,frontRadius,rearRadius;
  function sample(){
    const w=stage.clientWidth,h=stage.clientHeight;
    if(!w||!h)return;
-   const target=fast?Math.min(1.6,devicePixelRatio):Math.max(2,Math.min(3.5,devicePixelRatio*1.4));
-   const budget=fast?2200000:5600000;
+   const q=lab.quality,wind=lab.active;
+   const still=Math.min([2,3.5,4][q],Math.max([1.35,2,2.65][q],devicePixelRatio*[1,1.4,1.65][q]));
+   const target=fast?Math.min(wind?1.25:1.6,devicePixelRatio):still;
+   const budget=1e6*(wind?(fast?.85:[1.05,1.65,2.45][q]):(fast?2.2:[2.8,5.6,7.4][q]));
    const ratio=Math.min(target,Math.sqrt(budget/(w*h)),maxEdge/Math.max(w,h));
    if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
      renderer.setDrawingBufferSize(w,h,ratio);
@@ -42,7 +51,6 @@ async function main(){
    clearTimeout(settle);
    settle=setTimeout(()=>{fast=false;queue()},155);
  }
- sample();
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(16,stage.clientWidth/stage.clientHeight,.008,60);
  camera.position.set(.53,.55,6);
@@ -55,15 +63,47 @@ async function main(){
  scene.environment=pmrem.fromScene(room,.035).texture;
  scene.environmentIntensity=.65;room.dispose();pmrem.dispose();
  function light(color,k,x,y,z){
-  const l=new T.DirectionalLight(color,k);l.position.set(x,y,z);scene.add(l);
+  const l=new T.DirectionalLight(color,k);l.position.set(x,y,z);scene.add(l);return l;
  }
- light(0xfff8f3,1.58,-3,5,3);light(0xe2eeff,1.1,4,1.5,1);
- light(0xf7faff,1.6,.2,4,-3);
+ const key=light(0xfff8f3,1.58,-3,5,3),fill=light(0xe2eeff,1.1,4,1.5,1);
+ const rim=light(0xf7faff,1.6,.2,4,-3);
+ key.target.position.set(.51,.43,0);
+ scene.add(key.target);
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=T.PCFSoftShadowMap;
+ renderer.shadowMap.autoUpdate=false;
+ key.castShadow=true;
+ const shadow=key.shadow;
+ Object.assign(shadow.camera,{left:-1.48,right:1.48,bottom:-1.32,top:1.32,near:.2,far:13});
+ shadow.camera.updateProjectionMatrix();
+ shadow.normalBias=.0016;
+ shadow.bias=-.00018;
+ shadow.intensity=.78;
+ let shadowDirty=true;
+ function lighting(tunnel){
+   scene.environmentIntensity=tunnel?.78:.65;
+   key.color.setHex(tunnel?0xf3f9ff:0xfff8f3);
+   key.intensity=tunnel?1.85:1.58;
+   fill.color.setHex(tunnel?0x81caff:0xe2eeff);
+   fill.intensity=tunnel?1.65:1.1;
+   rim.color.setHex(tunnel?0x55eaff:0xf7faff);
+   rim.position.set(.2,tunnel?1.45:4,-3);
+   rim.intensity=tunnel?4.8:1.6;
+   receiver.material.opacity=tunnel ? .43 : .185;
+   shadowDirty=true;
+ }
  const bytes=Uint8Array.from(atob(window.dataGLB),c=>c.charCodeAt(0));delete window.dataGLB;
  const binary=gunzipSync(bytes);
  const file=await new GLTFLoader().parseAsync(binary.buffer,'');
  const model=file.scene;scene.add(model);
  const shadows=new T.Group();scene.add(shadows);
+ const floor=createFloor(renderer,scene,model);
+ scene.add(floor.object);
+ const receiver=new T.Mesh(new T.PlaneGeometry(8,8),new T.ShadowMaterial({opacity:.185,depthWrite:false}));
+ receiver.receiveShadow=true;
+ receiver.rotation.x=-pi/2;
+ receiver.position.set(.5,-.002,0);
+ shadows.add(receiver);
  const grad=document.createElement('canvas');grad.width=grad.height=256;
  const ctx=grad.getContext('2d'),g=ctx.createRadialGradient(128,128,0,128,128,125);
  for(const [step,a] of [[0,.96],[.25,.74],[.5,.45],[.7,.18],[1,0]])g.addColorStop(step,'rgba(24,26,30,'+a+')');
@@ -103,12 +143,22 @@ async function main(){
    ];
  }
  let focus=0,bare=false,motion=null,pending=false;
+ function windCamera(view){
+  const bike=lookup('frame',state.frame);
+  const half=bike.wb/2000,size=half*2+.96;
+  const [az,el,w,h]=[
+    [0,4,size,1.34],[33,14,size,1.42],
+    [90-lab.yaw,3,1.06+size*Math.abs(Math.sin(lab.yaw*pi/180)),1.43],
+    [0,88,size,1.16]
+  ][view];
+  return [half,.55,0,az,el,w,h];
+ }
  function point(i){
-  const [x,y,z,az,el,w,h]=presets[i];
+  const [x,y,z,az,el,w,h]=i>=10?windCamera(i-10):presets[i];
   const H=stage.clientHeight,W=stage.clientWidth;
   const near=[3,4,6,7,8,9].includes(i);
   const top=near?14:Math.min(92,H*.18);
-  const bottom=Math.min(116,H*.24);
+  const bottom=i>=10?Math.min(84,H*.2):Math.min(116,H*.24);
   const view=Math.max(w*H/(W*.97),h*H/(H-top-bottom));
   const distance=view/(2*Math.tan(camera.fov*pi/360));
   const a=az*pi/180,b=el*pi/180;
@@ -134,11 +184,27 @@ async function main(){
   camera.near=controls.getDistance()*.045;
   camera.updateProjectionMatrix();
   sample();
-  renderer.render(scene,camera);
+  if(shadowDirty){
+   const edge=Math.min([1024,2048,3072][lab.quality],renderer.capabilities.maxTextureSize);
+   if(edge!==shadow.mapSize.x){
+     shadow.dispose();shadow.map=null;
+     shadow.mapSize.set(edge,edge);
+   }
+   model.traverseVisible(mesh=>{
+     if(mesh.isMesh&&!mesh.material.transparent){
+       mesh.castShadow=true;mesh.receiveShadow=true;
+     }
+   });
+   renderer.shadowMap.needsUpdate=true;
+   shadowDirty=false;
+  }
+  floor.prepare(camera,{quality:lab.quality,tunnel:lab.active,fast,bare});
+  if(lab.active)tunnel.capture(scene,camera,fast);
+  else renderer.render(scene,camera);
  }
  function queue(){if(!pending){pending=true;requestAnimationFrame(draw)}}
  function jump(i,animate=true){
-  focus=i;
+  focus=i;lab.view(i-10);
   const tab=i===9||i===5?-1:i===8?6:i>5?i-1:i;
   tabs.forEach((el,j)=>active(el,j===tab));
   $('#studio').classList.toggle('closeup',[3,4,6,7,8,9].includes(i));
@@ -161,25 +227,29 @@ async function main(){
    });
  }
  controls.addEventListener('change',queue);
- controls.addEventListener('start',()=>{interactive();motion=null;tabs.forEach(b=>active(b,false))});
+ controls.addEventListener('start',()=>{interactive();motion=null;lab.view(-1);tabs.forEach(b=>active(b,false))});
  function isolate(on){
+  if(on!==bare)shadowDirty=true;
   bare=on;active(frame,bare);frames.display(bare);
   frame.title=bare?'显示整车':'仅看车架';frame.setAttribute('aria-label',frame.title);shadows.visible=!bare;
  }
  function show(i){isolate(false);jump(i)}
  frame.onclick=()=>{isolate(!bare);jump(bare?5:0)};
- $('#reset').onclick=()=>show(0);
+ $('#reset').onclick=()=>show(lab.active?10:0);
  tabs.forEach((b,i)=>b.onclick=()=>show([0,1,2,3,4,6,focus===7?8:7][i]));
  const drivetrain=createDrivetrain(model), gearing=createGearing(model), brakes=createBrakes(model);
  const wheels=createWheels(model), tyres=createTyres(model);
  const frames=createFrames(model,paints,logos);
  function apply(s,prev){
+  state=s;
+  const changed=Object.keys(s).some(k=>k!=='paint'&&s[k]!==prev[k]);
+  if(changed)shadowDirty=true;
   if(s.frame!==prev.frame){
    const bike=lookup('frame',s.frame);
    frames.change(bike,bare);
    fitViews(bike);
    for(const obj of shadows.children.slice(-2))obj.position.x=bike.wb/1000;
-   shadows.children[0].position.x=bike.wb/2000-.025;
+   shadows.children[1].position.x=bike.wb/2000-.025;
   }
   if(s.drive!==prev.drive){drivetrain(s.drive);gearing(lookup('drive',s.drive))}
   if(s.brake!==prev.brake)brakes(s.brake);
@@ -192,6 +262,7 @@ async function main(){
    const f=scale(bike.wheel),r=scale(bike.rearWheel||bike.wheel);
    model.children[7].scale.set(f,f,1);model.children[8].scale.set(r,r,1);
    const front=f*tyreRadius(s.front),rear=r*tyreRadius(s.rear);
+   frontRadius=front*.001;rearRadius=rear*.001;
    const tilt=Math.asin((front-rear)/bike.wb);
    model.rotation.z=tilt;
    model.position.set(.338*Math.sin(tilt),rear*.001-.338*Math.cos(tilt),0);
@@ -213,8 +284,78 @@ async function main(){
    });
    logos.forEach(m=>m.color.setHex(ink??(lightLogo(color)?0xe4e6e8:0x15131a)));
   }
+  if(changed&&lab){
+    lab.bike(lookup('frame',s.frame));
+    if(lab.active){
+      rebuildFlow();
+      if(s.frame!==prev.frame)jump(focus,false);
+    }
+  }
   queue();
  }
+ const tunnel=createTunnel(renderer);
+ let travel=0,lastTick=0,windRAF=null,previousView=0,previousBare=false;
+ function rebuildFlow(){
+   const rims=lookup('wheel',state.wheel);
+   tunnel.flow.rebuild({
+     bike:lookup('frame',state.frame),frontRadius,rearRadius,
+     frontDepth:rims.front,rearDepth:rims.rear,yaw:lab.yaw,quality:lab.quality
+   });
+ }
+ function requestWind(){
+   if(windRAF==null&&lab.active&&!document.hidden)windRAF=requestAnimationFrame(tick);
+ }
+ function tick(now){
+   windRAF=null;
+   const run=!lab.paused&&lab.speed>0&&lab.smoke>0;
+   if(run&&lastTick&&now-lastTick<30){requestWind();return}
+   if(run&&lastTick)travel+=Math.min(.1,(now-lastTick)/1000)*lab.speed/30;
+   lastTick=run?now:0;
+   tunnel.flow.update(travel);
+   if(!pending)tunnel.draw(camera);
+   if(run)requestWind();
+ }
+ function onWind(rebuild){
+   if(rebuild){
+     rebuildFlow();
+     if(focus===12){interactive();jump(12,false)}
+   }
+   tunnel.flow.object.visible=lab.speed>0&&lab.smoke>0;
+   tunnel.flow.setOpacity(lab.smoke/100);
+   if(!tunnel.flow.object.visible||lab.paused)lastTick=0;
+   requestWind();
+ }
+ function stopWind(){
+   cancelAnimationFrame(windRAF);
+   windRAF=null;
+   lastTick=0;
+ }
+ function onPlayback(){
+   if(lab.paused)stopWind();
+   else requestWind();
+ }
+ function onSwitch(active){
+   lighting(active);
+   if(active){
+     previousView=focus;previousBare=bare;
+     isolate(false);
+     jump(10,false);
+     onWind(true);
+   }else{
+     stopWind();
+     tunnel.release();
+     isolate(previousBare);
+     jump(previousView,false);
+   }
+ }
+ function onQuality(){
+   shadowDirty=true;
+   if(lab.active)rebuildFlow();
+   queue();
+ }
+ document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden){lastTick=0;requestWind()}
+ });
  if(document.fullscreenEnabled)$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
  else $('#full').style.display='none';
  canvas.addEventListener('dblclick',()=>jump(focus));
@@ -225,17 +366,24 @@ async function main(){
   width=w;height=h;
   camera.aspect=w/h;camera.updateProjectionMatrix();jump(focus,false);
  }).observe(stage);
- connect({apply,focus:i=>i===5||i===9?jump(i):show(i)});
- jump(0,false);
+ const builder=connect({apply,focus:i=>{
+   if(lab.active)return;
+   if(i===5||i===9)jump(i);else show(i);
+ }});
+ lab=createLab({model,builder,onSwitch,onWind,onPlayback,onQuality,onView:i=>jump(10+i)});
+ lab.bike(lookup('frame',state.frame));
+ lab.start();
+ if(!lab.active)jump(0,false);
  requestAnimationFrame(()=>{loader.hidden=true;window.modelLoaded=true});
 }
 main().catch(err=>{
  console.error(err);
+ document.body.classList.remove('tunnel');
  $('#studio').classList.add('static');
  const image=new Image();
  image.id='fallback';
  stage.replaceChildren(image);
- loader.innerText='当前为车型示意图，仍可编辑清单。3D 需 WebGL 2。';
+ loader.innerText='3D 和风洞需要 WebGL 2。当前可查看示意图并编辑清单。';
  connect({
    apply(s,prev){
      if(s.frame===prev.frame)return;

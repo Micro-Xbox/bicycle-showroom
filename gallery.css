@@ -8,7 +8,7 @@ button{border:0;cursor:pointer;background:none;padding:0}
 button,a{-webkit-tap-highlight-color:transparent}
 svg{fill:none;stroke:currentColor}
 :focus-visible{outline:3px solid #155abe;outline-offset:2px}
-header,.lead,.brand,.cta,figcaption,footer,.bar,.presets,#browse,.step{display:flex;align-items:center;justify-content:space-between}
+header,.lead,.brand,.entries a,figcaption,footer,.bar,.presets,#browse,.step{display:flex;align-items:center;justify-content:space-between}
 header{height:72px;border-bottom:1px solid var(--line);gap:18px}
 .brand{font-size:21px;gap:12px;font-weight:700}
 .brand svg{color:var(--accent)}
@@ -31,8 +31,11 @@ header span{color:var(--muted)}
 h1{font-size:clamp(38px,5.5vw,86px);letter-spacing:-.065em;line-height:1.02;margin:11px 0 0;overflow-wrap:anywhere}
 h1.long{font-size:clamp(30px,4.1vw,66px)}
 h1 em{font-size:.68em;letter-spacing:-.045em}
-.cta,#browse{height:54px;border-radius:32px;padding:0 22px;font-weight:600;gap:9px;white-space:nowrap}
+.entries{display:flex;gap:12px}
+.entries a,#browse{height:54px;border-radius:32px;padding:0 22px;font-weight:600;gap:9px;white-space:nowrap}
 #browse{border:1px solid #bfc1bf}
+#wind{background:#dcf1f6;border:1px solid #b6dae4;color:#114556}
+#wind:hover{background:#bce7f3;border-color:#78c4d9}
 .cta{gap:25px;background:var(--ink);color:white}
 #browse:hover{border-color:var(--ink)}
 .cta b{font-size:21px}
@@ -82,9 +85,12 @@ dialog::backdrop{background:#14161688}
 #results strong,#results span{display:block;margin:10px 12px 0;overflow-wrap:anywhere}
 #results span{font-size:13px;color:var(--muted);margin-top:6px}
 
+@media(max-width:1080px){
+ .entries,.lead{gap:8px}
+ .entries a,#browse{height:46px;padding:0 15px;font-size:15px;gap:7px}
+}
 @media(max-width:960px){
  .groups button{font-size:14px;gap:6px}
- .cta,#browse{height:46px;padding:0 17px;font-size:15px}
  .step{left:14px;right:14px}
 }
 @media(max-width:760px){
@@ -112,7 +118,8 @@ dialog::backdrop{background:#14161688}
  .step svg{width:18px}
  figure:has(#angles:not([hidden])) figcaption strong{visibility:hidden}
  figure:has(#angles:not([hidden])) .step{left:12px;right:auto}
- .cta{order:2;margin-top:14px;padding:0 18px}
+ .entries{order:2;margin-top:14px;display:grid;grid-template-columns:1fr 1.2fr}
+ .entries a{padding:0 6px;justify-content:center}
  .presets{order:3;gap:7px;margin-top:21px}
  .presets strong{width:100%;font-size:15px;margin-bottom:4px}
  .presets a{font-size:13px;padding:9px 12px}

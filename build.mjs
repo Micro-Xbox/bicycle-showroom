@@ -16,7 +16,7 @@ for(const {id} of frames){
   photos[id]=await readFile(root+id+'.jpg','base64');
 }
 const out=await build({entryPoints:['src/viewer.js'],bundle:true,write:false,minify:true,platform:'browser',target:'es2022'});
-const readStyle=await read("src/viewer.css");
+const readStyle=await read('src/viewer.css')+'\n'+await read('src/lab.css');
 const html=(await read('src/viewer.html'))
  .replace('__STYLE__',()=>readStyle)
  .replace('__BINARY__',glb)

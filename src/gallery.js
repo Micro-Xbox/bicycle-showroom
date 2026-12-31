@@ -71,7 +71,7 @@ function display(){
   heading.classList.toggle('long',name.length>19);
   document.title='Canyon '+name+' · 自行车展厅';
   renderPhoto();
-  $('.cta').hash=$('figure a').hash='frame='+id;
+  $('#wind').hash=$('.cta').hash=$('figure a').hash='frame='+id;
   for(const [a,params] of presets)a.hash='frame='+id+'&'+params;
   const [title,description]=original[id]||[kind,hint];
   $('section h2').textContent=title;

@@ -217,8 +217,15 @@ export function setup(){
     const closed=document.body.classList.toggle('closed');
     $('#builder').hidden=closed;
     $('#toggle').setAttribute('aria-expanded',String(!closed));
-    $('#toggle span').textContent=closed?'自定义配车':'收起配车';
+    panelLabel();
   };
+  function panelLabel(){
+    const lab=document.body.classList.contains('tunnel'),closed=$('#builder').hidden;
+    const label=lab?(closed?'风洞参数':'收起参数'):(closed?'自定义配车':'收起配车');
+    $('#toggle span').textContent=label;
+    $('#toggle').setAttribute('aria-label',label);
+    $('#toggle').setAttribute('aria-controls',lab?'windPanel':'builder');
+  }
   function openSheet(){
     $('#list').innerHTML=summary(state).map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('');
     $('#copyFallback').hidden=true;
@@ -226,7 +233,7 @@ export function setup(){
   }
   $('#details').onclick=openSheet;
   $('#close').onclick=()=>sheet.close();
-  const sharedUrl=()=> (location.protocol==='file:'?'https://micro-xbox.github.io/bicycle-showroom/exhibits/speedmax/':location.href.split('#')[0])+'#'+data();
+  const sharedUrl=()=> (location.protocol==='file:'?'https://micro-xbox.github.io/bicycle-showroom/exhibits/speedmax/'+location.search:location.href.split('#')[0])+'#'+data();
   async function copy(text,success){
     try{
       await navigator.clipboard.writeText(text);notify(success);
@@ -247,5 +254,15 @@ export function setup(){
   refresh();
   if(location.hash.includes('='))save();
   else $('#saved').textContent=readSaved()?'已载入本机配置':'可分享当前方案';
-  return api=>{observer=api;api.apply(state,{})};
+  return api=>{
+    observer=api;
+    api.apply(state,{});
+    return {
+      panelLabel,
+      changeFrame(id){
+        update(configure(state,'frame',id));
+        setCategory('frame');
+      }
+    };
+  };
 }
